@@ -1,0 +1,1824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SensiDose — 🌿 chill</title>
+<meta name="description" content="SensiDose · chill — Couch-locked downtempo. Nowhere to be. A living music room, sequenced fresh every visit by the Trip Sequencer.">
+<link rel="canonical" href="https://sensidose.sensicode99.com/weed/chill/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SensiDose — 🌿 chill">
+<meta property="og:description" content="SensiDose · chill — Couch-locked downtempo. Nowhere to be. A living music room, sequenced fresh every visit by the Trip Sequencer.">
+<meta property="og:url" content="https://sensidose.sensicode99.com/weed/chill/">
+<style>
+  :root{
+    color-scheme: dark;
+    --acc:#7ee787; --acc2:#ffd97a; --panel:rgba(15,22,36,.86); --line:#26334d;
+    --txt:#e8edf5; --mut:#9fb0c7;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#05080f; color:var(--txt); min-height:100vh; overflow-x:hidden;
+  }
+  #bg{position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block;}
+  #npc{position:fixed; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; display:block;}
+  .vignette{position:fixed; inset:0; z-index:40; pointer-events:none;
+    background:radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.55) 100%);}
+  .grain{position:fixed; inset:-60px; z-index:41; pointer-events:none; opacity:.055;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grain 1.1s steps(4) infinite;}
+  @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-18px,12px)}50%{transform:translate(14px,-16px)}75%{transform:translate(-10px,-8px)}100%{transform:translate(0,0)}}
+  #app{position:relative; z-index:10; max-width:980px; margin:0 auto; padding:22px 16px 110px;}
+  .backlink{color:var(--mut); text-decoration:none; font-size:.92rem;}
+  .backlink:hover{color:var(--txt);}
+  header.hero{text-align:center; padding:26px 6px 6px;}
+  header.hero h1{
+    margin:0; font-size:clamp(2.6rem,9vw,4.4rem); letter-spacing:.14em; font-weight:900;
+    background:linear-gradient(92deg,var(--acc),var(--acc2),var(--acc));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 4px 22px rgba(0,0,0,.6));
+  }
+  header.hero .tag{margin:6px 0 2px; font-size:clamp(1.05rem,3.6vw,1.35rem); color:var(--txt); letter-spacing:.06em;}
+  header.hero .credit{margin:4px 0 0; color:var(--mut); font-size:.92rem;}
+  h2.pick{margin:30px 0 12px; font-size:.95rem; letter-spacing:.28em; color:var(--mut); text-align:center; font-weight:700;}
+  .moods{display:grid; grid-template-columns:repeat(4,1fr); gap:10px;}
+  @media (max-width:640px){ .moods{grid-template-columns:repeat(2,1fr);} }
+  .mood{
+    appearance:none; border:1px solid var(--line); background:var(--panel); color:var(--txt);
+    border-radius:14px; padding:16px 8px; font-size:1.02rem; font-weight:700; cursor:pointer;
+    backdrop-filter:blur(6px); transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .mood small{display:block; font-weight:400; color:var(--mut); font-size:.78rem; margin-top:4px; letter-spacing:.02em;}
+  .mood:hover,.mood:active{transform:translateY(-2px); border-color:var(--acc); box-shadow:0 8px 26px rgba(0,0,0,.45);}
+  .fam{margin-top:26px; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px 16px 16px; backdrop-filter:blur(8px);}
+  .fam h3{margin:0 0 4px; font-size:1.25rem; letter-spacing:.04em;}
+  .fam .famtag{margin:0 0 14px; color:var(--mut); font-size:.9rem;}
+  .rooms{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  @media (max-width:640px){ .rooms{grid-template-columns:1fr;} }
+  .room{
+    appearance:none; text-align:left; border:1px solid var(--line); border-radius:14px; cursor:pointer;
+    background:linear-gradient(160deg, rgba(255,255,255,.05), rgba(0,0,0,.25));
+    color:var(--txt); padding:14px 14px 12px; transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .room:hover,.room:active{transform:translateY(-2px); border-color:var(--rAcc,#7c5cff); box-shadow:0 10px 28px rgba(0,0,0,.5);}
+  .room.active{border-color:var(--rAcc,#7c5cff); box-shadow:0 0 0 2px var(--rAcc,#7c5cff) inset, 0 10px 28px rgba(0,0,0,.5);}
+  .room .rname{font-size:1.12rem; font-weight:800; letter-spacing:.03em;}
+  .room .rdesc{display:block; color:var(--mut); font-size:.85rem; margin-top:3px; line-height:1.35;}
+  .room .rcount{display:inline-block; margin-top:8px; font-size:.72rem; letter-spacing:.08em; color:var(--rAcc,#c9b8ff);
+    border:1px solid var(--line); padding:2px 8px; border-radius:999px;}
+  /* ---------- player ---------- */
+  #playerPanel{margin-top:28px; background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:18px 16px 16px; backdrop-filter:blur(10px); display:none;}
+  #playerPanel.on{display:block;}
+  #roomTitle{margin:0; font-size:1.5rem; letter-spacing:.03em;}
+  #roomSub{margin:2px 0 14px; color:var(--mut); font-size:.92rem;}
+  #ytWrap{position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--line);}
+  #ytWrap iframe,#ytPlayer{position:absolute; inset:0; width:100%; height:100%;}
+  #bigPlay{
+    position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:8px; align-items:center; justify-content:center;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,.25), rgba(0,0,0,.78));
+    border:0; color:#fff; cursor:pointer; font:inherit;
+  }
+  #bigPlay .disc{font-size:3.4rem; line-height:1; filter:drop-shadow(0 6px 18px rgba(0,0,0,.7));}
+  #bigPlay .bp-t{font-size:1.25rem; font-weight:800; letter-spacing:.05em;}
+  #bigPlay .bp-s{color:var(--mut); font-size:.9rem;}
+  #bigPlay.hide{display:none;}
+  #nowPlaying{margin:14px 2px 4px; font-size:1.02rem;}
+  #nowPlaying b{color:var(--acc);}
+  #phaseLine{color:var(--mut); font-size:.85rem; margin:0 2px 10px;}
+  #timeline{position:relative; height:14px; border-radius:999px; overflow:hidden; display:flex; background:#0d1420; border:1px solid var(--line);}
+  #timeline .seg{height:100%; position:relative; border-right:1px solid rgba(0,0,0,.5);}
+  #timeline .seg:last-child{border-right:0;}
+  #timeline .seg .fill{position:absolute; inset:0; width:0%; background:rgba(255,255,255,.85);}
+  #timeline .seg.up{background:#2c5f46;} #timeline .seg.peak{background:#8a5a18;} #timeline .seg.down{background:#2c4470;}
+  .tlabels{display:flex; justify-content:space-between; color:var(--mut); font-size:.7rem; letter-spacing:.18em; margin-top:5px;}
+  .transport{display:flex; gap:10px; align-items:center; margin:14px 0 4px;}
+  .tbtn{
+    appearance:none; border:1px solid var(--line); background:#0d1420; color:var(--txt); cursor:pointer;
+    border-radius:999px; padding:12px 20px; font:inherit; font-weight:700; font-size:1rem; min-height:52px;
+  }
+  .tbtn:active{transform:scale(.97);}
+  #playBtn{flex:1; background:var(--acc); color:#08130b; border-color:transparent; font-size:1.08rem;}
+  #playBtn:disabled{opacity:.5;}
+  #trackList{list-style:none; margin:12px 0 0; padding:0;}
+  #trackList li{
+    display:flex; gap:10px; align-items:baseline; padding:11px 10px; border-radius:10px; cursor:pointer;
+    border:1px solid transparent;
+  }
+  #trackList li:hover{background:rgba(255,255,255,.04);}
+  #trackList li.now{background:rgba(255,255,255,.06); border-color:var(--line);}
+  #trackList .no{color:var(--mut); font-size:.82rem; width:1.4em; text-align:right; flex:none;}
+  #trackList .tt{font-weight:600;}
+  #trackList .ta{color:var(--mut); font-size:.9rem;}
+  #trackList .ph{margin-left:auto; flex:none; font-size:.68rem; letter-spacing:.12em; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut);}
+  #trackList .ph.peak{color:#ffd97a;} #trackList .ph.down{color:#9fd0ff;}
+  #trackList li.locked{opacity:.55; cursor:default;}
+  /* ---------- controls ---------- */
+  .controls{margin-top:18px; border-top:1px solid var(--line); padding-top:16px; display:grid; gap:14px;}
+  .dose label{display:flex; justify-content:space-between; font-size:.85rem; letter-spacing:.14em; color:var(--mut); font-weight:700;}
+  .dose label output{color:var(--acc); letter-spacing:.05em;}
+  .dose input[type=range]{width:100%; margin:10px 0 2px; accent-color:var(--acc); height:34px;}
+  .dose .dose-scale{display:flex; justify-content:space-between; color:var(--mut); font-size:.75rem;}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px;}
+  .cbtn{
+    appearance:none; border:1px solid var(--line); background:#0d1420; color:var(--txt); cursor:pointer;
+    border-radius:12px; padding:12px 14px; font:inherit; font-weight:600; font-size:.95rem; min-height:50px; flex:1 1 150px;
+  }
+  .cbtn:active{transform:scale(.98);}
+  .cbtn[aria-pressed="true"]{border-color:var(--acc); color:var(--acc);}
+  .cbtn:disabled{opacity:.45; cursor:default;}
+  .switchrow{display:flex; align-items:center; gap:10px; color:var(--mut); font-size:.92rem;}
+  .switchrow input{width:20px; height:20px; accent-color:var(--acc);}
+  /* ---------- party ---------- */
+  #partyBar{display:none; margin-top:14px; border:1px dashed var(--acc); border-radius:14px; padding:12px 14px; background:rgba(0,0,0,.3);}
+  #partyBar.on{display:block;}
+  #partyBar .prow{display:flex; flex-wrap:wrap; gap:8px; align-items:center;}
+  #partyLink{flex:1 1 220px; background:#0d1420; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:9px 10px; font-size:.85rem; min-width:0;}
+  #partyStatus{margin-top:8px; color:var(--mut); font-size:.88rem;}
+  #partyStatus b{color:var(--acc);}
+  /* ---------- resume card + your stash ---------- */
+  #resumeCard{display:none; margin:18px 0 0; border:1px solid var(--acc); border-radius:16px; padding:14px 16px; background:var(--panel);}
+  #resumeCard.on{display:block;}
+  #resumeCard p{margin:0 0 10px;}
+  #resumeCard .prow{display:flex; flex-wrap:wrap; gap:8px;}
+  #stashPanel{display:none; margin-top:14px; border:1px dashed var(--acc); border-radius:14px; padding:12px 14px; background:rgba(0,0,0,.3);}
+  #stashPanel.on{display:block;}
+  #stashPanel h4{margin:0 0 6px;}
+  #stashPanel .prow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px;}
+  .stash-note{color:var(--mut); font-size:.85rem; margin-top:10px;}
+  #journalList{margin-top:8px; display:flex; flex-direction:column; gap:8px;}
+  .jentry{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.02);}
+  .jentry .jhead{font-weight:700;}
+  .jentry .jmeta{color:var(--mut); font-size:.85rem; margin-top:2px; line-height:1.45;}
+  .jentry .jrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .jempty{color:var(--mut); font-size:.9rem; margin:6px 0;}
+  #passport{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .stamp{font-size:.78rem; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--mut); opacity:.45;}
+  .stamp.got{opacity:1; color:var(--txt); border-color:var(--sc); background:var(--sb);}
+  #trackList .fav{margin-left:8px; flex:none; background:none; border:none; cursor:pointer; font-size:1.05rem; color:var(--mut); padding:2px 4px; line-height:1;}
+  #trackList .fav.on{color:#ff5a7a;}
+  #trackList .brw{display:block; color:var(--acc); font-size:.75rem; letter-spacing:.04em; margin-top:2px;}
+  #trackList .ext{margin-left:8px; flex:none; font-size:.72rem; letter-spacing:.05em; color:var(--acc); text-decoration:none; border:1px solid var(--line); padding:2px 7px; border-radius:999px; white-space:nowrap;}
+  #trackList .ext:hover{border-color:var(--acc);}
+  .poison{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .poison-label{color:var(--mut); font-size:.9rem;}
+  .plat.on{border-color:var(--acc); color:var(--acc);}
+  #spWrap{position:absolute; inset:0; background:#000; z-index:5;}
+  #spWrap iframe{position:absolute; inset:0; width:100%; height:calc(100% - 30px); border:0;}
+  #spNote{position:absolute; left:0; right:0; bottom:0; margin:0; padding:5px 10px; font-size:.75rem; color:var(--mut); background:rgba(0,0,0,.7); text-align:center;}
+  #joinBar{display:none; margin-top:14px; border:1px solid var(--acc2); border-radius:14px; padding:14px; background:rgba(0,0,0,.35);}
+  #joinBar.on{display:block;}
+  #joinBar h4{margin:0 0 6px; font-size:1.05rem;}
+  #joinBar p{margin:0 0 10px; color:var(--mut); font-size:.9rem;}
+  #joinBar .prow{display:flex; flex-wrap:wrap; gap:8px;}
+  #nameInput{flex:1 1 180px; background:#0d1420; border:1px solid var(--line); color:var(--txt); border-radius:8px; padding:11px 12px; font:inherit;}
+  /* ---------- sitter / toasts / breathe ---------- */
+  #sitter{
+    position:fixed; left:50%; bottom:18px; transform:translateX(-50%) translateY(20px); z-index:30;
+    background:rgba(10,16,28,.92); border:1px solid var(--line); color:var(--txt);
+    padding:10px 18px; border-radius:999px; font-size:.95rem; opacity:0; pointer-events:none;
+    transition:opacity .6s ease, transform .6s ease; max-width:92vw; text-align:center;
+  }
+  #sitter.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  #sitter .who{color:var(--acc); font-weight:700; margin-right:6px;}
+  #toasts{position:fixed; top:14px; right:14px; z-index:50; display:flex; flex-direction:column; gap:8px; max-width:min(320px,86vw);}
+  .toast{background:rgba(10,16,28,.94); border:1px solid var(--line); border-left:3px solid var(--acc);
+    color:var(--txt); padding:10px 14px; border-radius:10px; font-size:.92rem; box-shadow:0 10px 30px rgba(0,0,0,.5);
+    animation:toastin .3s ease;}
+  @keyframes toastin{from{opacity:0; transform:translateX(16px);} to{opacity:1; transform:none;}}
+  #breathe{position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; flex-direction:column;
+    background:rgba(3,6,12,.82); backdrop-filter:blur(4px);}
+  #breathe.on{display:flex;}
+  #breathCircle{
+    width:170px; height:170px; border-radius:50%;
+    background:radial-gradient(circle at 38% 35%, var(--acc2), var(--acc) 70%);
+    box-shadow:0 0 90px var(--acc); transition:transform 4s linear;
+  }
+  #breathText{margin-top:30px; font-size:1.3rem; letter-spacing:.12em; color:var(--txt);}
+  #breathClose{margin-top:22px;}
+  footer.site{margin-top:36px; text-align:center; color:var(--mut); font-size:.88rem; line-height:1.6;}
+  footer.site a{color:var(--acc);}
+  #gemBtn{background:none; border:0; color:var(--acc2); opacity:.25; font-size:1.1rem; cursor:pointer; padding:10px 14px; transition:opacity .35s ease, transform .35s ease;}
+  #gemBtn:hover,#gemBtn:focus{opacity:.95; transform:scale(1.25) rotate(20deg);}
+  @media (prefers-reduced-motion: reduce){ .grain{animation:none;} }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="npc"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div id="app">
+  <a class="backlink" href="../../">← SensiDose lobby</a>
+  <header class="hero">
+    <h1>SENSIDOSE</h1>
+    <p class="tag">Couch-locked downtempo. Nowhere to be.</p>
+  </header>
+
+  <section id="resumeCard">
+    <p id="resumeText"></p>
+    <div class="prow">
+      <button class="cbtn" id="resumeBtn" type="button">▶ Resume where I left off</button>
+      <button class="cbtn" id="resumeDismiss" type="button">Start fresh</button>
+    </div>
+  </section>
+
+  <section id="playerPanel" aria-live="polite">
+    <h3 id="roomTitle">—</h3>
+    <p id="roomSub">—</p>
+    <div id="ytWrap">
+      <div id="ytPlayer"></div>
+      <div id="spWrap" style="display:none">
+        <iframe id="spFrame" title="Spotify player" src="" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        <p id="spNote">Spotify embeds play one track at a time — tap the next track when you're ready, or flip back to YouTube for the full auto-sequenced trip.</p>
+      </div>
+      <button id="bigPlay" type="button">
+        <span class="disc">▶</span>
+        <span class="bp-t">Start the session</span>
+        <span class="bp-s">the room comes alive · sound on</span>
+      </button>
+    </div>
+    <p id="nowPlaying">Pick a track or press play.</p>
+    <p id="phaseLine"></p>
+    <div id="timeline" role="img" aria-label="Trip timeline: come-up, peak, comedown"></div>
+    <div class="tlabels"><span>COME-UP</span><span>PEAK</span><span>COMEDOWN</span></div>
+    <div class="transport">
+      <button class="tbtn" id="prevBtn" type="button" aria-label="Previous track">⏮</button>
+      <button class="tbtn" id="playBtn" type="button">▶ Play</button>
+      <button class="tbtn" id="nextBtn" type="button" aria-label="Next track">⏭</button>
+    </div>
+    <ol id="trackList"></ol>
+
+    <div class="controls">
+      <div class="dose">
+        <label for="doseRange">DOSAGE <output id="doseOut">Standard</output></label>
+        <input type="range" id="doseRange" min="0" max="2" step="1" value="1" aria-label="Dosage: microdose, standard, or full send">
+        <div class="dose-scale"><span>🌱 Microdose</span><span>Standard</span><span>Full Send 🚀</span></div>
+      </div>
+      <div class="btnrow">
+        <button class="cbtn" id="fsBtn" type="button">⛶ Go full screen — commit to the trip</button>
+        <button class="cbtn" id="breathBtn" type="button" style="display:none">🫧 Breathe with me</button>
+        <div class="poison" role="group" aria-label="Pick your poison">
+          <span class="poison-label">Pick your poison:</span>
+          <button class="cbtn plat on" id="platYt" type="button">▶ YouTube</button>
+          <button class="cbtn plat" id="platSp" type="button">🟢 Spotify</button>
+        </div>
+        <button class="cbtn" id="partyBtn" type="button">🎉 Start a Listening Party</button>
+        <button class="cbtn" id="stashBtn" type="button">♥ Your Stash</button>
+      </div>
+      <div class="switchrow">
+        <input type="checkbox" id="sitterToggle" checked>
+        <label for="sitterToggle">Trip sitter — gentle check-ins while you listen</label>
+      </div>
+      <div id="joinBar">
+        <h4>🎧 You've been invited to a listening party</h4>
+        <p>The host drives the music — you just ride. Pick a name, your little character walks in, and playback stays in sync for everyone.</p>
+        <div class="prow">
+          <input id="nameInput" type="text" maxlength="20" autocomplete="off" placeholder="Your vibe name">
+          <button class="cbtn" id="joinBtn" type="button" style="flex:0 1 auto">Join the party</button>
+        </div>
+      </div>
+      <div id="partyBar">
+        <div class="prow">
+          <input id="partyLink" type="text" readonly value="">
+          <button class="cbtn" id="copyBtn" type="button" style="flex:0 1 auto">Copy invite</button>
+          <button class="cbtn" id="leaveBtn" type="button" style="flex:0 1 auto">Leave</button>
+        </div>
+        <p id="partyStatus"></p>
+      </div>
+      <div id="stashPanel">
+        <h4>♥ Your Stash — your personal memory</h4>
+        <p id="stashStats"></p>
+        <div id="passport"></div>
+        <h4 style="margin-top:14px">🗒 Your Sessions</h4>
+        <div id="journalList"></div>
+        <div class="prow">
+          <button class="cbtn" id="stashPlay" type="button">▶ Play your stash</button>
+          <button class="cbtn" id="forgetBtn" type="button">Forget me</button>
+        </div>
+        <p class="stash-note">Your memory lives on this device only — no account, no server, nothing leaves this browser. “Forget me” wipes all of it.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site">
+    SensiDose plays through YouTube embeds — all music belongs to its artists and labels.<br>
+    A SensiCode99 listening room · <a href="../../">back to the lobby</a>
+    <div style="margin-top:16px"><button id="gemBtn" type="button" title="✦" aria-label="a hidden room">✦</button></div>
+  </footer>
+</div>
+
+<div id="sitter"><span class="who">trip sitter</span><span id="sitterText"></span></div>
+<div id="toasts" aria-live="polite"></div>
+
+<div id="breathe" role="dialog" aria-label="Breathing exercise">
+  <div id="breathCircle"></div>
+  <div id="breathText">breathe in…</div>
+  <button class="cbtn" id="breathClose" type="button" style="flex:none">I'm good — back to the music</button>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="../../library.js"></script>
+<script>window.PAGE = {"room":"weed/chill","trackKey":"weed/chill","path":"weed/chill/"};</script>
+<script>
+/* ================= DATA =================
+   Every video ID in library.js was verified by fetching its YouTube watch page
+   and confirming the page title matches the track. */
+const FAMILIES = {
+  weed:    { name:'Weed',    emoji:'🌿', mode:'smoke',   tag:'Slow down. Dub, reggae and downtempo for sinking into the couch.' },
+  ecstasy: { name:'Ecstasy', emoji:'💊', mode:'pulse',   tag:'Heart up, lights low. Dance classics, trip-hop comedowns and rolling trance.' },
+  shrooms: { name:'Shrooms', emoji:'🍄', mode:'kaleido', tag:'Organic and ancient. Psychedelic electronics, ritual folk and deep space ambient.' },
+  lsd:     { name:'LSD',     emoji:'👅', mode:'warp',    tag:'The classics, melted. Psychedelic rock, liquid calm and full rockstar mythology.' }
+};
+/* Room metadata only. TRACKS LIVE IN library.js — never hardcode songs here.
+   Phase (come-up / peak / comedown) and energy are derived from a track's
+   POSITION in its room list in library.js: gentle first, biggest in the
+   middle, soft landing at the end — exactly how the file tells you to order it. */
+const ROOMS = {
+  'weed/chill': { label:'chill', desc:'Couch-locked downtempo. Nowhere to be.', pal:['#08170f','#1d5c38','#7ee787','#ffd97a'], speed:.55 },
+  'weed/groovin': { label:'groovin', desc:'Reggae with its hips moving. Sunshine music.', pal:['#0a1c0c','#2e7d32','#aeea00','#ffb300'], speed:.8 },
+  'weed/thug-life': { label:'thug-life', desc:'Smoke-heavy hip-hop and dancehall pressure.', pal:['#0d0a1a','#4a2c7a','#b388ff','#ffd54f'], speed:.9 },
+  'ecstasy/dance': { label:'dance', desc:'Hands up. The floor is yours.', pal:['#170a24','#7b1e6e','#ff4fd8','#37e0ff'], speed:1.25 },
+  'ecstasy/floored': { label:'floored', desc:'Flat on your back, ceiling optional. Trip-hop and velvet.', pal:['#0a0a20','#2c2a6e','#8f7ff5','#5fd4d0'], speed:.5 },
+  'ecstasy/rolling-balls': { label:'rolling-balls', desc:'Peak-time trance euphoria. No brakes on this one.', pal:['#1c0716','#a1126e','#ff7847','#ffe14d'], speed:1.5 },
+  'shrooms/matrix': { label:'matrix', desc:'Digital rain and Goa circuitry. See the code.', pal:['#03130b','#0d5c34','#2eff8f','#baffd9'], speed:1.1 },
+  'shrooms/shaman': { label:'shaman', desc:'Drums, bone flutes and old gods. Ritual music.', pal:['#170d05','#6e3b12','#ff9440','#ffd9a0'], speed:.6 },
+  'shrooms/space': { label:'space', desc:'Weightless. Ambient transmissions from the far side.', pal:['#040818','#1c2f6e','#6f9dff','#e8f2ff'], speed:.45, warp:'slow' },
+  'lsd/calm': { label:'calm', desc:'Slow color tides. Nothing is required of you here.', pal:['#071418','#175263','#6fd3e0','#c9b8ff'], speed:.4, mode:'tides' },
+  'lsd/trippy': { label:'trippy', desc:'The walls are breathing and so is the guitar.', pal:['#150722','#5e1e8a','#ff4fd8','#ff9440'], speed:1.0 },
+  'lsd/rockstar': { label:'rockstar', desc:'Stadium-sized guitar mythology. Play it loud.', pal:['#180604','#8a2312','#ff5a2a','#ffd23f'], speed:1.05 },
+  'secret/negative-harmony': { label:'negative harmony', desc:'A hidden room. Layered voices, impossible chords, harmony stacked to the ceiling.', pal:['#0a0618','#2a1656','#b388ff','#ffd97a'], speed:.7, mode:'harmony' },
+  'secret/hypnagogia': { label:'hypnagogia', desc:'A hidden room. The shore between waking and sleep — deep tones, slow frequencies, the lights going down one by one.', pal:['#030309','#131a3d','#5f74e0','#a9b8ff'], speed:.28, mode:'tides' },
+  'secret/stillpoint': { label:'stillpoint', desc:'A hidden room. Breath-paced ambient for sitting still on purpose — bowls, binaural drift, weightless calm.', pal:['#06120d','#1d4d3a','#7ee0b8','#ffe9b8'], speed:.32, mode:'kaleido' },
+  'secret/second-wind': { label:'second-wind', desc:'A hidden room. High-tempo fuel for the second half — the pace picks up and so do you.', pal:['#120404','#6e1414','#ff7847','#ffe14d'], speed:1.35, mode:'pulse' }
+};
+function isBlocked(t){
+  const bl = (typeof BLOCKLIST !== 'undefined' && Array.isArray(BLOCKLIST)) ? BLOCKLIST : [];
+  return bl.some(b=>{ const x = String(b).trim().toLowerCase(); return x && (x === String(t.youtubeId).toLowerCase() || x === String(t.title).toLowerCase()); });
+}
+function roomTracks(key){
+  if(key==='stash') return stashTracks();
+  const all = (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? LIBRARY.filter(t=> t && t.room===key && !isBlocked(t)) : [];
+  const n = all.length;
+  return all.map((t,i)=>{
+    const frac = n<=1 ? .5 : i/(n-1);
+    const phase = frac < .34 ? 'up' : (frac > .72 ? 'down' : 'peak');
+    const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
+    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i };
+  });
+}
+/* a track's identity across platforms: its YouTube ID, or sp:<spotifyId> */
+function trackKeyOf(t){ return (t && t.id) ? t.id : ('sp:' + ((t && t.spotify) || '')); }
+const MOODS = [
+  { name:'mellow',    room:'weed/chill',      note:'→ chill' },
+  { name:'energetic', room:'ecstasy/dance',   note:'→ dance' },
+  { name:'upbeat',    room:'weed/groovin',    note:'→ groovin' },
+  { name:'downbeat',  room:'ecstasy/floored', note:'→ floored' }
+];
+const SITTER = {
+  weed:    ["you're doing great. the couch believes in you.","hydrate, legend. water is a feature, not a bug.","this next one is the one. trust.","shoulders down. jaw unclenched. there you go.","snack check: future you says thanks."],
+  ecstasy: ["you're doing great. the floor loves you.","hydrate! then back to dancing.","this next one is THE one. it always is.","breathe with the kick drum. in, out, easy.","your smile is doing cardio. keep going."],
+  shrooms: ["you're doing great. the forest is friendly.","hydrate. even shamans drink water.","this next one is the one the trees picked.","look at the patterns. now look away. both are good.","you are exactly where the trip meant you to be."],
+  lsd:     ["you're doing great. reality will wait.","hydrate, rockstar. even legends sip water.","this next one is the one. turn it up a little.","notice one new sound in this track. there it is.","the come-down is just the trip waving goodbye."]
+};
+SITTER.secret = ["you're doing great. every voice matters here.","hydrate. even choirs take water breaks.","this next one is the one. listen for the impossible chord.","one voice is a note. together, it's a chord.","breathe in time with the voices. that's the whole trick."];
+const BREATHE_ROOMS = ['weed/chill','lsd/calm','ecstasy/floored','secret/hypnagogia','secret/stillpoint'];
+const DOSE_NAMES = ['Microdose','Standard','Full Send'];
+const PARTY_WS = 'wss://sensidose-live.sensimillhai.workers.dev';
+</script>
+<script>
+/* ================= STATE ================= */
+const $ = s => document.querySelector(s);
+const state = {
+  roomKey:null, trackKey:null, moodName:null, dose:1, order:[], idx:-1, started:false,
+  playing:false, sitterTimer:null, sitterIdx:0,
+  party:{ mode:null, code:null, ws:null, name:null, hostName:null, hostSeen:false, peers:new Map(), poller:null, ended:false }
+};
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function roomFamily(key){ return key.split('/')[0]; }
+function roomDef(key){ return ROOMS[key]; }
+function famDef(key){ return FAMILIES[roomFamily(key)] || { name:'', emoji:'✦', mode:'harmony', tag:'' }; }
+
+/* dosage: 0 microdose = calmest first · 1 standard = authored journey · 2 full send = wildest first */
+function orderFor(key, dose){
+  const tracks = roomTracks(key);
+  if(dose===0) tracks.sort((a,b)=> a.energy-b.energy || a.orig-b.orig);
+  if(dose===2) tracks.sort((a,b)=> b.energy-a.energy || a.orig-b.orig);
+  return tracks;
+}
+
+/* ================= PICKERS ================= */
+function buildPickers(){
+  const m = $('#moods');
+  MOODS.forEach(md=>{
+    const b=document.createElement('button');
+    b.className='mood'; b.type='button';
+    const own = roomTracks('mood/'+md.name).length;
+    b.innerHTML = md.name + '<small>'+(own ? 'its own mix · '+own+' tracks' : md.note)+'</small>';
+    b.addEventListener('click', ()=> selectMood(md, true));
+    m.appendChild(b);
+  });
+  const host = $('#families');
+  Object.keys(FAMILIES).forEach(fk=>{
+    const fam = FAMILIES[fk];
+    const sec=document.createElement('section'); sec.className='fam';
+    let roomsHtml='';
+    Object.keys(ROOMS).filter(k=>roomFamily(k)===fk).forEach(k=>{
+      const r=ROOMS[k];
+      roomsHtml += '<button type="button" class="room" data-room="'+k+'" style="--rAcc:'+r.pal[2]+'">'+
+        '<span class="rname">'+fam.emoji+' '+r.label+'</span>'+
+        '<span class="rdesc">'+r.desc+'</span>'+
+        '<span class="rcount">'+r.tracks.length+' TRACKS</span></button>';
+    });
+    sec.innerHTML = '<h3>'+fam.emoji+' '+fam.name+'</h3><p class="famtag">'+fam.tag+'</p><div class="rooms">'+roomsHtml+'</div>';
+    host.appendChild(sec);
+  });
+  host.querySelectorAll('.room').forEach(b=> b.addEventListener('click', ()=> selectRoom(b.dataset.room, true)));
+}
+
+/* ================= ROOM / HASH ================= */
+function parseHash(){
+  if(window.PAGE){
+    const params = new URLSearchParams(location.search);
+    return { path: window.PAGE.path.replace(/\/$/,''), party: params.get('party') };
+  }
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, qs] = h.split('?');
+  const params = new URLSearchParams(qs||'');
+  return { path, party: params.get('party') };
+}
+function setHash(roomKey, partyCode){
+  if(window.PAGE){
+    history.replaceState(null,'', location.pathname + (partyCode ? '?party=' + partyCode : ''));
+    return;
+  }
+  let h = '#/' + roomKey;
+  if(partyCode) h += '?party=' + partyCode;
+  history.replaceState(null,'',h);
+}
+function selectRoom(key, autoplay){ enterSession(key, key, null, autoplay); }
+function selectMood(md, autoplay){
+  const own = roomTracks('mood/'+md.name).length;
+  enterSession(md.room, own ? 'mood/'+md.name : md.room, md.name, autoplay);
+}
+function enterSession(key, trackKey, moodName, autoplay){
+  if(!ROOMS[key]) return;
+  state.roomKey = key;
+  state.trackKey = trackKey;
+  state.moodName = moodName;
+  state.order = TripSequencer.build(trackKey, state.dose);
+  state.idx = -1;
+  const r = roomDef(key), fam = famDef(key);
+  document.documentElement.style.setProperty('--acc', r.pal[2]);
+  document.documentElement.style.setProperty('--acc2', r.pal[3]);
+  document.querySelectorAll('.room').forEach(b=> b.classList.toggle('active', b.dataset.room===key));
+  $('#roomTitle').textContent = moodName ? ('🎧 mood · '+moodName) : (key.indexOf('secret/')===0 ? '✦ '+r.label : (fam.emoji+' '+fam.name+' · '+r.label));
+  $('#roomSub').textContent = moodName ? ('Playing the '+moodName+' mix inside the '+r.label+' room — '+r.desc) : r.desc;
+  $('#playerPanel').classList.add('on');
+  $('#breathBtn').style.display = BREATHE_ROOMS.includes(key) ? '' : 'none';
+  setPaletteTarget(r.pal, r.speed, r.mode || fam.mode, r.warp);
+  renderTrackList(); renderTimeline();
+  $('#nowPlaying').textContent = 'Press play — the journey is queued.';
+  $('#phaseLine').textContent = 'Come-up → peak → comedown · dosage: '+DOSE_NAMES[state.dose];
+  if(state.party.mode!=='guest' && !window.PAGE){
+    if(moodName) history.replaceState(null,'','#'+'/mood/'+moodName + (state.party.mode==='host' && state.party.code ? '?party='+state.party.code : ''));
+    else setHash(key, state.party.mode==='host' ? state.party.code : null);
+  }
+  loadPlaylistIntoPlayer();
+  if(autoplay && state.started) playCurrent(0);
+  $('#playerPanel').scrollIntoView({behavior: reducedMotion?'auto':'smooth', block:'start'});
+  restartSitter();
+}
+
+/* ================= YOUTUBE PLAYER ================= */
+let ytPlayer=null, ytReady=false, ytApiFailed=false;
+window.onYouTubeIframeAPIReady = function(){
+  ytPlayer = new YT.Player('ytPlayer', {
+    playerVars:{ rel:0, playsinline:1, modestbranding:1 },
+    events:{
+      onReady: ()=>{ ytReady=true; if(state.roomKey) loadPlaylistIntoPlayer(); },
+      onStateChange: onYtState
+    }
+  });
+};
+setTimeout(()=>{ if(!ytReady && !ytApiFailed){ ytApiFailed=true; if(state.roomKey) loadPlaylistIntoPlayer(); } }, 6000);
+
+/* ---- pick your poison: two stages, one sequence ----
+   YouTube stage = the full sequenced trip (auto-advance through the
+   sequence's YouTube-playable tracks). Spotify stage = the Spotify
+   embed for one track at a time. A track with no YouTube ID can't
+   ride the YouTube stage; a track with no Spotify ID can't ride the
+   Spotify stage. The stage follows the track + your saved poison —
+   never a dead end, never a dead button. */
+let stageMode = 'youtube';
+function showSpotifyStage(t){
+  stageMode = 'spotify';
+  $('#ytPlayer').style.display = 'none';
+  $('#spWrap').style.display = 'block';
+  const src = 'https://open.spotify.com/embed/track/' + t.spotify + '?utm_source=sensidose&theme=0';
+  const f = $('#spFrame');
+  if(f.getAttribute('src') !== src) f.src = src;
+  if(ytReady && ytPlayer && ytPlayer.pauseVideo){ try{ ytPlayer.pauseVideo(); }catch(e){} }
+}
+function showYouTubeStage(){
+  stageMode = 'youtube';
+  $('#spWrap').style.display = 'none';
+  $('#ytPlayer').style.display = '';
+}
+function jumpTo(i, opts){
+  opts = opts || {};
+  const t = state.order[i];
+  if(!t) return;
+  state.idx = i;
+  state.started = true;
+  $('#bigPlay').classList.add('hide');
+  const pref = lsGet('sensidose.platform', 'youtube');
+  const useSpotify = t.spotify && !opts.followHost && (pref==='spotify' || !t.id);
+  if(useSpotify){
+    showSpotifyStage(t);
+  } else if(t.id){
+    showYouTubeStage();
+    if(ytReady && ytPlayer && ytPlayer.playVideoAt){
+      const pos = (state.ytIdxs||[]).indexOf(i);
+      if(pos>=0) ytPlayer.playVideoAt(pos);
+      if(opts.seek) setTimeout(()=>{ try{ ytPlayer.seekTo(Math.max(0,opts.seek), true); if(opts.playing===false) ytPlayer.pauseVideo(); }catch(e){} }, 700);
+    }
+  } else if(t.spotify){
+    showSpotifyStage(t);
+  }
+  markNow();
+}
+function loadPlaylistIntoPlayer(){
+  if(!state.roomKey || !state.order.length) return;
+  state.ytIdxs = [];
+  state.order.forEach((t,i)=>{ if(t.id) state.ytIdxs.push(i); });
+  const ids = state.ytIdxs.map(i=> state.order[i].id);
+  if(!ids.length){
+    const first = state.order.findIndex(t=> t.spotify);
+    if(first>=0){ state.idx = first; showSpotifyStage(state.order[first]); markNow(); }
+    return;
+  }
+  if(ytReady && ytPlayer && ytPlayer.loadPlaylist){
+    /* a session already underway (a restore, an early click) keeps its
+       track — the player finishing loading must not rewind it to 0 */
+    const keepIdx = (state.started && state.idx>=0) ? state.idx : -1;
+    if(keepIdx<0 && ytPlayer.cuePlaylist){
+      /* THE GATE: before the listener presses Start, the playlist is
+         only CUED — queued and silent behind the Start overlay.
+         loadPlaylist() begins playback on its own wherever the
+         browser's autoplay policy allows it (returning visitors carry
+         media engagement), and a same-tick pauseVideo() races the
+         async load and loses — music before the gesture, with the
+         overlay still up. cuePlaylist() can never make a sound. */
+      ytPlayer.cuePlaylist(ids, 0, 0);
+      state.idx = state.ytIdxs[0];
+      markNow();
+      return;
+    }
+    ytPlayer.loadPlaylist(ids, 0, 0);
+    if(keepIdx>=0){
+      state.idx = keepIdx;
+      const pos = state.ytIdxs.indexOf(keepIdx);
+      if(pos>0 && ytPlayer.playVideoAt) ytPlayer.playVideoAt(pos);
+    } else {
+      state.idx = state.ytIdxs[0];
+    }
+    markNow();
+    if(!state.started) ytPlayer.pauseVideo && ytPlayer.pauseVideo();
+  } else if(ytApiFailed){
+    /* fallback: plain embed iframe with playlist param */
+    const wrap = $('#ytPlayer');
+    wrap.innerHTML = '<iframe title="SensiDose player" src="https://www.youtube.com/embed/'+ids[0]+'?playlist='+ids.slice(1).join(',')+'&rel=0&playsinline=1" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="width:100%;height:100%"></iframe>';
+    if(!(state.started && state.idx>=0)) state.idx = state.ytIdxs[0];
+    markNow();
+  }
+}
+function currentTrack(){ return state.idx>=0 ? state.order[state.idx] : null; }
+/* Is sound already coming out of the player even though no Start
+   gesture ever landed? (The pre-gate race: an autoplaying load that
+   outran its pause.) If so, Start's job is to ADOPT that playback —
+   sync the UI to it — never to restart the track. */
+function playbackUnderway(){
+  if(state.playing) return true;
+  if(ytReady && ytPlayer && ytPlayer.getPlayerState){
+    try{ const ps = ytPlayer.getPlayerState(); return ps===1 || ps===3; }catch(e){}
+  }
+  return false;
+}
+function adoptStartedPlayback(){
+  state.started = true;
+  state.playing = true;
+  $('#bigPlay').classList.add('hide');
+  $('#playBtn').textContent = '⏸ Pause';
+  markNow();
+  const t = currentTrack();
+  if(t && window.stashRecordPlay) stashRecordPlay(trackKeyOf(t));
+  hostBroadcast('play');
+}
+function playCurrent(i){
+  if(!state.order.length) return;
+  i = Math.max(0, Math.min(i, state.order.length-1));
+  if(window.stashNoteSkip) stashNoteSkip(i);
+  jumpTo(i);
+  hostBroadcast('track');
+  if(window.stashRecordPlay && state.order[state.idx]) stashRecordPlay(trackKeyOf(state.order[state.idx]));
+}
+function onYtState(e){
+  if(!window.YT) return;
+  if(e.data===YT.PlayerState.PLAYING){
+    state.playing = true;
+    if(ytPlayer.getPlaylistIndex) { const pi = ytPlayer.getPlaylistIndex(); const i = (state.ytIdxs||[])[pi]; if(typeof i==='number' && i!==state.idx){ state.idx=i; markNow(); hostBroadcast('track'); if(window.stashRecordPlay && state.order[i]) stashRecordPlay(trackKeyOf(state.order[i])); } }
+    $('#playBtn').textContent='⏸ Pause';
+    hostBroadcast('play');
+  }
+  if(e.data===YT.PlayerState.PAUSED){ state.playing=false; $('#playBtn').textContent='▶ Play'; hostBroadcast('pause'); }
+  if(e.data===YT.PlayerState.ENDED){ state.playing=false; $('#playBtn').textContent='▶ Play'; }
+}
+function markNow(){
+  const t = currentTrack();
+  document.querySelectorAll('#trackList li').forEach((li,i)=> li.classList.toggle('now', i===state.idx));
+  if(t){
+    $('#nowPlaying').innerHTML = 'Now playing: <b>'+t.title+'</b> — '+t.artist;
+    const phName = t.phase==='up'?'come-up':(t.phase==='peak'?'peak':'comedown');
+    $('#phaseLine').textContent = 'Track '+(state.idx+1)+' of '+state.order.length+' · '+phName+' phase · dosage: '+DOSE_NAMES[state.dose];
+  }
+  renderTimeline();
+}
+function renderTrackList(){
+  const ol = $('#trackList'); ol.innerHTML='';
+  const locked = state.party.mode==='guest';
+  state.order.forEach((t,i)=>{
+    const li=document.createElement('li');
+    if(locked) li.classList.add('locked');
+    li.innerHTML = '<span class="no">'+(i+1)+'.</span><span><span class="tt">'+t.title+'</span> <span class="ta">— '+t.artist+'</span>'+(t.borrowed?'<span class="brw">↳ from '+roomLabel(t.from)+'</span>':'')+'</span><span class="ph '+t.phase+'">'+t.phase.toUpperCase()+'</span>'
+      + (t.id ? '<a class="ext" href="https://www.youtube.com/watch?v='+t.id+'" target="_blank" rel="noopener" title="Open in YouTube — like it there">↗ YT</a>' : '')
+      + (t.spotify ? '<a class="ext" href="https://open.spotify.com/track/'+t.spotify+'" target="_blank" rel="noopener" title="Open in Spotify — save it to your profile">↗ SP</a>' : '')
+      + '<button class="fav'+(isFav(trackKeyOf(t))?' on':'')+'" type="button" aria-label="Save to your stash">'+(isFav(trackKeyOf(t))?'♥':'♡')+'</button>';
+    li.addEventListener('click', ()=>{ if(state.party.mode==='guest'){ toast('The host is driving — sit back 🎧'); return; } playCurrent(i); });
+    li.querySelectorAll('.ext').forEach(a=> a.addEventListener('click', e=> e.stopPropagation()));
+    const fb = li.querySelector('.fav');
+    if(fb) fb.addEventListener('click', e=>{ e.stopPropagation(); toggleFav(t, state.trackKey); fb.classList.toggle('on', isFav(trackKeyOf(t))); fb.textContent = isFav(trackKeyOf(t))?'♥':'♡'; if(state.trackKey==='stash') renderTrackList(); });
+    ol.appendChild(li);
+  });
+}
+function renderTimeline(){
+  const tl = $('#timeline'); tl.innerHTML='';
+  if(!state.order.length) return;
+  const w = 100/state.order.length;
+  state.order.forEach((t,i)=>{
+    const seg=document.createElement('div');
+    seg.className='seg '+t.phase; seg.style.width=w+'%';
+    seg.innerHTML='<div class="fill" id="segfill'+i+'"></div>';
+    tl.appendChild(seg);
+  });
+}
+setInterval(()=>{
+  if(!ytReady || !ytPlayer || state.idx<0) return;
+  let cur=0, dur=0;
+  try{ cur = ytPlayer.getCurrentTime()||0; dur = ytPlayer.getDuration()||0; }catch(e){ return; }
+  state.order.forEach((t,i)=>{
+    const f = document.getElementById('segfill'+i);
+    if(!f) return;
+    f.style.width = i<state.idx ? '100%' : (i===state.idx && dur>0 ? Math.min(100, cur/dur*100)+'%' : '0%');
+  });
+  /* host seek detection: position jumped vs expectation */
+  if(state.party.mode==='host' && state.playing){
+    const now = performance.now();
+    if(state._expT !== undefined){
+      const expected = state._expPos + (now-state._expT)/1000;
+      if(Math.abs(cur-expected) > 2.5) hostBroadcast('seek');
+    }
+    state._expT = now; state._expPos = cur;
+  }
+}, 500);
+
+/* transport */
+$('#bigPlay').addEventListener('click', ()=>{
+  /* playback somehow already underway (autoplay beat the gate):
+     Start just opens the gate and adopts it — NEVER a restart */
+  if(!state.started && playbackUnderway()){ adoptStartedPlayback(); return; }
+  playCurrent(state.idx<0?0:state.idx);
+});
+$('#playBtn').addEventListener('click', ()=>{
+  if(state.party.mode==='guest'){ toast('The host is driving — sit back 🎧'); return; }
+  if(!state.started){
+    if(playbackUnderway()) adoptStartedPlayback();
+    else { playCurrent(0); return; }
+  }
+  if(ytReady && ytPlayer){ state.playing ? ytPlayer.pauseVideo() : ytPlayer.playVideo(); }
+});
+$('#prevBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx-1); });
+$('#nextBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx+1); });
+
+/* ================= DOSAGE ================= */
+$('#doseRange').addEventListener('input', e=>{
+  state.dose = parseInt(e.target.value,10);
+  $('#doseOut').textContent = DOSE_NAMES[state.dose];
+  visualIntensity = [0.55,1,1.6][state.dose];
+  if(state.roomKey){
+    const curKey = currentTrack() ? trackKeyOf(currentTrack()) : null;
+    state.order = TripSequencer.build(state.trackKey || state.roomKey, state.dose);
+    renderTrackList();
+    loadPlaylistIntoPlayer();
+    if(state.started){
+      const ni = curKey ? state.order.findIndex(t=> trackKeyOf(t)===curKey) : 0;
+      jumpTo(ni>=0 ? ni : (state.ytIdxs && state.ytIdxs[0]) || 0);
+    }
+    markNow(); hostBroadcast('track');
+  }
+});
+
+/* ================= TRIP SITTER ================= */
+function restartSitter(){
+  if(state.sitterTimer) clearInterval(state.sitterTimer);
+  state.sitterIdx = 0;
+  state.sitterTimer = setInterval(()=>{
+    if(!$('#sitterToggle').checked || !state.started || document.hidden) return;
+    const lines = SITTER[roomFamily(state.roomKey)] || SITTER.weed;
+    $('#sitterText').textContent = lines[state.sitterIdx % lines.length];
+    state.sitterIdx++;
+    const el = $('#sitter'); el.classList.add('show');
+    setTimeout(()=> el.classList.remove('show'), 7000);
+  }, 45000);
+}
+
+/* ================= BREATHE ================= */
+let breathTimer=null;
+function breathe(open){
+  const ov = $('#breathe');
+  if(open){
+    ov.classList.add('on');
+    const circle = $('#breathCircle'), txt = $('#breathText');
+    const cycle = ()=>{
+      txt.textContent='breathe in…'; circle.style.transform='scale(1.45)';
+      breathTimer = setTimeout(()=>{ txt.textContent='and out…'; circle.style.transform='scale(1)'; breathTimer=setTimeout(cycle, 4000); }, 4000);
+    };
+    circle.style.transform='scale(1)'; setTimeout(cycle, 60);
+  } else {
+    ov.classList.remove('on');
+    if(breathTimer) clearTimeout(breathTimer);
+  }
+}
+$('#breathBtn').addEventListener('click', ()=> breathe(true));
+$('#breathClose').addEventListener('click', ()=> breathe(false));
+
+/* ================= FULLSCREEN =================
+   Hardened: the old handler called el.requestFullscreen().catch(...) —
+   in browsers where requestFullscreen returns undefined (not a Promise)
+   that throws and kills the click silently, and with no vendor prefixes
+   Safari's webkitRequestFullscreen was never tried at all. This version
+   tries every prefix, tolerates sync throws and non-Promise returns,
+   and always tells the user what happened. */
+$('#fsBtn').addEventListener('click', ()=>{
+  const doc = document, el = doc.documentElement;
+  const fsEl = doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement;
+  try{
+    if(fsEl){
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+      if(exit) exit.call(doc);
+      return;
+    }
+    const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if(!req){ toast('Fullscreen is not available in this browser'); return; }
+    const p = req.call(el);
+    if(p && typeof p.catch==='function') p.catch(()=> toast('Fullscreen was blocked by the browser — try again'));
+  }catch(e){ toast('Fullscreen was blocked by the browser'); }
+});
+function syncFsBtn(){
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('#fsBtn').textContent = on ? '⛶ Exit full screen' : '⛶ Go full screen — commit to the trip';
+}
+document.addEventListener('fullscreenchange', syncFsBtn);
+document.addEventListener('webkitfullscreenchange', syncFsBtn);
+
+/* ================= TOASTS ================= */
+function toast(msg){
+  const box = $('#toasts');
+  const d = document.createElement('div');
+  d.className='toast'; d.textContent = msg;
+  box.appendChild(d);
+  setTimeout(()=>{ d.style.opacity='0'; d.style.transition='opacity .5s'; setTimeout(()=> d.remove(), 520); }, 4200);
+  while(box.children.length>4) box.firstChild.remove();
+}
+</script>
+<script>
+/* ================= LIVING VISUALS ================= */
+var visualIntensity = 1;
+const bgC = document.getElementById('bg'), bctx = bgC.getContext('2d');
+let BW=0, BH=0, DPR=1;
+function hexRgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+let palCur = ['#05080f','#131a28','#7c5cff','#ffd94d'].map(hexRgb);
+let palTgt = palCur.map(c=>c.slice());
+let visMode='smoke', warpSlow=false, speedMul=0.7, modeFade=1;
+function setPaletteTarget(pal, speed, mode, warp){
+  palTgt = pal.map(hexRgb);
+  speedMul = speed; visMode = mode; warpSlow = (warp==='slow'); modeFade = 0;
+}
+function rgba(c,a){ return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
+function lerpPal(){ for(let i=0;i<4;i++) for(let j=0;j<3;j++) palCur[i][j] += (palTgt[i][j]-palCur[i][j])*0.03; }
+
+function sizeCanvas(){
+  DPR = Math.min(window.devicePixelRatio||1, 1.5);
+  BW = bgC.width = Math.floor(innerWidth*DPR); BH = bgC.height = Math.floor(innerHeight*DPR);
+  const nc = document.getElementById('npc'); nc.width=BW; nc.height=BH;
+}
+addEventListener('resize', sizeCanvas); sizeCanvas();
+
+/* --- smoke (weed) --- */
+const blobs=[], embers=[];
+for(let i=0;i<26;i++) blobs.push({x:Math.random(), y:Math.random(), r:.18+Math.random()*.3, vy:.008+Math.random()*.02, ph:Math.random()*6.28});
+for(let i=0;i<42;i++) embers.push({x:Math.random(), y:Math.random(), vy:.02+Math.random()*.05, s:1+Math.random()*2.2, ph:Math.random()*6.28});
+const haze=[];
+for(let i=0;i<8;i++) haze.push({x:Math.random(), y:Math.random(), r:.5+Math.random()*.4, vy:.003+Math.random()*.006, ph:Math.random()*6.28});
+function drawSmoke(t, dt){
+  /* deep haze layer: huge, slow, sits behind everything — gives the smoke real depth */
+  haze.forEach(b=>{
+    b.y -= b.vy*dt*speedMul; if(b.y < -0.6){ b.y=1.6; b.x=Math.random(); }
+    const x=(b.x + Math.sin(t*0.05 + b.ph)*0.05)*BW, y=b.y*BH, r=b.r*BH;
+    const g=bctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, rgba(palCur[0], .20)); g.addColorStop(.6, rgba(palCur[1], .10)); g.addColorStop(1, rgba(palCur[1],0));
+    bctx.fillStyle=g; bctx.beginPath(); bctx.arc(x,y,r,0,6.29); bctx.fill();
+  });
+  blobs.forEach(b=>{
+    b.y -= b.vy*dt*speedMul*visualIntensity; if(b.y < -0.25){ b.y=1.25; b.x=Math.random(); }
+    const x=(b.x + Math.sin(t*0.11 + b.ph)*0.03)*BW, y=b.y*BH, r=b.r*BH;
+    const g=bctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, rgba(palCur[1], .16*visualIntensity+.05)); g.addColorStop(1, rgba(palCur[1],0));
+    bctx.fillStyle=g; bctx.beginPath(); bctx.arc(x,y,r,0,6.29); bctx.fill();
+  });
+  embers.forEach(e=>{
+    e.y -= e.vy*dt*speedMul*visualIntensity; e.x += Math.sin(t*0.7+e.ph)*0.0004;
+    if(e.y<0){ e.y=1; e.x=Math.random(); }
+    const fl = .55 + .45*Math.sin(t*3+e.ph*7);
+    bctx.fillStyle = rgba(palCur[3], .75*fl);
+    bctx.beginPath(); bctx.arc(e.x*BW, e.y*BH, e.s*DPR*fl+0.6, 0, 6.29); bctx.fill();
+  });
+}
+/* --- pulse (ecstasy) --- */
+function heartbeat(t){
+  const p = (t*1.15*speedMul) % 1;
+  return Math.max(Math.exp(-p*11), .55*Math.exp(-Math.abs(p-.22)*13));
+}
+const sparks=[];
+for(let i=0;i<46;i++) sparks.push({x:Math.random(), y:Math.random(), s:.8+Math.random()*1.8, ph:Math.random()*6.28, sp:.5+Math.random()*1.5});
+function drawPulse(t){
+  const cx=BW/2, cy=BH*1.02, beat=heartbeat(t);
+  const g=bctx.createRadialGradient(cx,cy,0,cx,cy,BH*.85);
+  g.addColorStop(0, rgba(palCur[2], .28+.4*beat*visualIntensity)); g.addColorStop(1, rgba(palCur[2],0));
+  bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
+  bctx.globalCompositeOperation='lighter';
+  for(let i=0;i<7;i++){
+    const a = -Math.PI/2 + (i-3)*0.32 + Math.sin(t*.23+i)*0.1;
+    const len = BH*(0.75+0.25*beat);
+    const grad=bctx.createLinearGradient(cx,cy, cx+Math.cos(a)*len, cy+Math.sin(a)*len);
+    const col = i%2? palCur[2] : palCur[3];
+    grad.addColorStop(0, rgba(col, .20+.25*beat)); grad.addColorStop(1, rgba(col,0));
+    bctx.fillStyle=grad; bctx.beginPath();
+    bctx.moveTo(cx,cy);
+    bctx.lineTo(cx+Math.cos(a-.045)*len, cy+Math.sin(a-.045)*len);
+    bctx.lineTo(cx+Math.cos(a+.045)*len, cy+Math.sin(a+.045)*len);
+    bctx.closePath(); bctx.fill();
+  }
+  /* twinkling sparkles drifting up through the beams */
+  sparks.forEach(s=>{
+    s.y -= 0.0006*s.sp*speedMul; if(s.y<0){ s.y=1; s.x=Math.random(); }
+    const tw = Math.pow(Math.max(0, Math.sin(t*2.2*s.sp + s.ph)), 3);
+    if(tw<.05) return;
+    bctx.fillStyle = rgba(palCur[3], .8*tw*Math.min(1,visualIntensity));
+    bctx.beginPath(); bctx.arc(s.x*BW, s.y*BH, s.s*DPR, 0, 6.29); bctx.fill();
+  });
+  bctx.globalCompositeOperation='source-over';
+}
+/* --- kaleido (shrooms) --- */
+const kC = document.createElement('canvas'); kC.width=kC.height=260; const kx = kC.getContext('2d');
+function drawKaleido(t){
+  kx.fillStyle = rgba(palCur[0],1); kx.fillRect(0,0,260,260);
+  for(let i=0;i<3;i++){
+    const x=130+Math.sin(t*.21*speedMul+i*2.1)*78, y=130+Math.cos(t*.17*speedMul+i*1.7)*78;
+    const r=66+26*Math.sin(t*.3*speedMul+i);
+    const g=kx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, rgba(palCur[1+i]||palCur[2], .85)); g.addColorStop(1, rgba(palCur[1+i]||palCur[2],0));
+    kx.fillStyle=g; kx.beginPath(); kx.arc(x,y,r,0,6.29); kx.fill();
+  }
+  const cx=BW/2, cy=BH/2, R=Math.hypot(BW,BH)*.62, breathe=1+.07*Math.sin(t*.45*speedMul);
+  const seg=8, rot=t*.05*speedMul;
+  for(let i=0;i<seg;i++){
+    bctx.save(); bctx.translate(cx,cy); bctx.rotate(rot + i*Math.PI*2/seg);
+    if(i%2) bctx.scale(1,-1);
+    bctx.scale(breathe,breathe);
+    bctx.beginPath(); bctx.moveTo(0,0); bctx.arc(0,0,R,-Math.PI/seg,Math.PI/seg); bctx.closePath(); bctx.clip();
+    bctx.drawImage(kC, 0, -130, R, 260);
+    bctx.restore();
+  }
+  /* counter-rotating ghost layer at low alpha — depth inside the pattern */
+  bctx.globalAlpha = modeFade*0.32;
+  const rot2 = -rot*0.7 + 0.35;
+  for(let i=0;i<seg;i++){
+    bctx.save(); bctx.translate(cx,cy); bctx.rotate(rot2 + i*Math.PI*2/seg);
+    if(!(i%2)) bctx.scale(1,-1);
+    bctx.scale(2-breathe, 2-breathe);
+    bctx.beginPath(); bctx.moveTo(0,0); bctx.arc(0,0,R,-Math.PI/seg,Math.PI/seg); bctx.closePath(); bctx.clip();
+    bctx.drawImage(kC, 0, -130, R, 260);
+    bctx.restore();
+  }
+  bctx.globalAlpha = modeFade;
+}
+/* --- warp (lsd / space) --- */
+const stars=[];
+for(let i=0;i<240;i++) stars.push({a:Math.random()*6.28, d:Math.random(), s:.6+Math.random()*.9});
+const comet={ on:false, a:0, d:0, next:4+Math.random()*5 };
+function drawWarp(t, dt){
+  const cx=BW/2, cy=BH/2, maxR=Math.hypot(BW,BH)/2;
+  const base = (warpSlow? .05 : .16) * speedMul * visualIntensity;
+  bctx.lineWidth = 1.4*DPR;
+  stars.forEach(s=>{
+    const prev = s.d;
+    s.d += base*dt*s.s*(0.25+s.d*1.6);
+    if(s.d>1){ s.d=0.02; s.a=Math.random()*6.28; return; }
+    const x1=cx+Math.cos(s.a)*prev*maxR, y1=cy+Math.sin(s.a)*prev*maxR;
+    const x2=cx+Math.cos(s.a)*s.d*maxR, y2=cy+Math.sin(s.a)*s.d*maxR;
+    bctx.strokeStyle = rgba(palCur[2], .12+.75*s.d);
+    bctx.beginPath(); bctx.moveTo(x1,y1); bctx.lineTo(x2,y2); bctx.stroke();
+  });
+  const g=bctx.createRadialGradient(cx,cy,0,cx,cy,maxR*.5);
+  g.addColorStop(0, rgba(palCur[3], .10)); g.addColorStop(1, rgba(palCur[3],0));
+  bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
+  /* occasional bright comet streaking out from the center */
+  if(!comet.on && t > comet.next){ comet.on=true; comet.a=Math.random()*6.28; comet.d=0; }
+  if(comet.on){
+    comet.d += dt*(warpSlow? .22 : .5)*speedMul*Math.max(.4,visualIntensity);
+    const hx=cx+Math.cos(comet.a)*comet.d*maxR, hy=cy+Math.sin(comet.a)*comet.d*maxR;
+    const back=Math.max(0, comet.d-.16);
+    const tx=cx+Math.cos(comet.a)*back*maxR, ty=cy+Math.sin(comet.a)*back*maxR;
+    const fade = comet.d<.1 ? comet.d/.1 : Math.max(0, 1-(comet.d-.75)/.25);
+    bctx.strokeStyle = rgba(palCur[3], .8*fade); bctx.lineWidth=2.4*DPR; bctx.lineCap='round';
+    bctx.beginPath(); bctx.moveTo(tx,ty); bctx.lineTo(hx,hy); bctx.stroke();
+    const cg=bctx.createRadialGradient(hx,hy,0,hx,hy,26*DPR);
+    cg.addColorStop(0, rgba(palCur[3], .5*fade)); cg.addColorStop(1, rgba(palCur[3],0));
+    bctx.fillStyle=cg; bctx.beginPath(); bctx.arc(hx,hy,26*DPR,0,6.29); bctx.fill();
+    bctx.lineWidth = 1.4*DPR;
+    if(comet.d>=1){ comet.on=false; comet.next = t + 5+Math.random()*7; }
+  }
+}
+/* --- harmony (secret room): rising harmony rings + stacked waveforms --- */
+function drawHarmony(t){
+  const cx=BW/2, cy=BH*0.66;
+  for(let i=0;i<5;i++){
+    const r = ((t*34*speedMul*visualIntensity + i*115) % 575);
+    const a = Math.max(0, (1 - r/575)) * 0.34;
+    bctx.strokeStyle = 'hsla('+((i*58 + t*7) % 360)+',85%,68%,'+a+')';
+    bctx.lineWidth = 2.2*DPR;
+    bctx.beginPath(); bctx.arc(cx, cy, r, 0, 6.29); bctx.stroke();
+  }
+  for(let L=0;L<4;L++){
+    bctx.strokeStyle = 'hsla('+((L*72 + t*5) % 360)+',85%,70%,.30)';
+    bctx.lineWidth = 2*DPR;
+    bctx.beginPath();
+    const baseY = BH*(0.22 + 0.12*L);
+    for(let x=0;x<=BW;x+=14*DPR){
+      const y = baseY + Math.sin(x*0.006/DPR + t*(0.5+0.22*L)*speedMul + L*1.7) * 15*DPR*visualIntensity
+                      + Math.sin(x*0.02/DPR - t*0.8*speedMul + L) * 5*DPR;
+      if(x===0) bctx.moveTo(x,y); else bctx.lineTo(x,y);
+    }
+    bctx.stroke();
+  }
+  const g=bctx.createRadialGradient(cx,cy,0,cx,cy,BH*.5);
+  g.addColorStop(0, rgba(palCur[2], .12)); g.addColorStop(1, rgba(palCur[2],0));
+  bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
+}
+/* --- tides (lsd calm) --- */
+function drawTides(t){
+  bctx.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+    const x=(0.5+0.42*Math.sin(t*.07*speedMul+i*2.2))*BW;
+    const y=(0.45+0.3*Math.cos(t*.055*speedMul+i*1.6))*BH;
+    const r=BH*(0.55+0.1*Math.sin(t*.1+i));
+    const g=bctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0, rgba(palCur[1+i], .20*visualIntensity+.04)); g.addColorStop(1, rgba(palCur[1+i],0));
+    bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
+  }
+  bctx.globalCompositeOperation='source-over';
+}
+
+let lastTs=0;
+function frame(ts){
+  const t = ts/1000;
+  const dt = Math.min(0.05, lastTs? (ts-lastTs)/1000 : 0.016); lastTs=ts;
+  lerpPal(); modeFade = Math.min(1, modeFade + dt/1.4);
+  bctx.globalCompositeOperation='source-over';
+  bctx.globalAlpha = 1;
+  bctx.fillStyle = rgba(palCur[0], .30);           /* trails + crossfade */
+  bctx.fillRect(0,0,BW,BH);
+  bctx.globalAlpha = modeFade;
+  if(visMode==='smoke') drawSmoke(t, dt);
+  else if(visMode==='pulse') drawPulse(t);
+  else if(visMode==='kaleido') drawKaleido(t);
+  else if(visMode==='warp') drawWarp(t, dt);
+  else if(visMode==='tides') drawTides(t);
+  else if(visMode==='harmony') drawHarmony(t);
+  bctx.globalAlpha = 1;
+  if(typeof drawNPCs==='function') drawNPCs(t);
+  requestAnimationFrame(frame);
+}
+if(reducedMotion){
+  palCur = palTgt.map(c=>c.slice());
+  const g=bctx.createLinearGradient(0,0,0,BH);
+  g.addColorStop(0, rgba(palCur[0],1)); g.addColorStop(1, rgba(palCur[1],1));
+  bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
+} else {
+  requestAnimationFrame(frame);
+}
+</script>
+<script>
+/* =====================================================================
+   YOUR STASH — personal memory. Everything lives in localStorage on
+   THIS device only (keys sensidose.*). No account, no server.
+   - resume: your last session (room, track, position, dosage) is
+     saved as you listen; coming back offers a one-tap restore.
+   - journal: every listening session is remembered (Session 1,
+     Session 2, …) — latest on top, and every one is resumable.
+   - favorites: ♥ on any track; they collect into the "Your Stash" room.
+   - passport: a stamp for every room you visit — all 16, hidden rooms included.
+   - skips + play history (below) feed the Trip Sequencer.
+   ===================================================================== */
+const LS_KEYS = { name:'sensidose.name', dose:'sensidose.dose', session:'sensidose.session', stats:'sensidose.stats', favs:'sensidose.favs', skips:'sensidose.skips', history:'sensidose.history', journal:'sensidose.journal' };
+function lsGet(k, dflt){ try{ const v = localStorage.getItem(k); return v===null ? dflt : JSON.parse(v); }catch(e){ return dflt; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+let stashStats   = lsGet(LS_KEYS.stats,   { rooms:{}, lastRoom:null });
+let stashFavs    = lsGet(LS_KEYS.favs,    []);
+let stashSkips   = lsGet(LS_KEYS.skips,   {});
+let stashHistory = lsGet(LS_KEYS.history, {});
+const priorSession = lsGet(LS_KEYS.session, null);
+let stashJournal = lsGet(LS_KEYS.journal, null);
+let journalOpen = null;   /* the journal entry this page is recording into */
+let journalTarget = null; /* journal entry number a resume link asked to re-open */
+
+function saveStats(){ lsSet(LS_KEYS.stats, stashStats); }
+function roomStats(k){ const r = stashStats.rooms[k] || (stashStats.rooms[k] = {visits:0, minutes:0}); return r; }
+function roomLabel(key){
+  if(!key) return '';
+  if(key==='stash') return 'your stash';
+  if(key.indexOf('mood/')===0) return key.slice(5)+' mood';
+  const r = ROOMS[key]; return r ? r.label : key;
+}
+function isFav(id){ return stashFavs.some(f=> f.id===id); }
+function toggleFav(track, originRoom){
+  const key = trackKeyOf(track);
+  if(isFav(key)){ stashFavs = stashFavs.filter(f=> f.id!==key); toast('Removed from your stash'); }
+  else { stashFavs.push({ id:key, yt:track.id||null, spotify:track.spotify||null, title:track.title, artist:track.artist, room:originRoom||state.roomKey }); toast('♥ Saved to your stash'); if(journalOpen){ journalOpen.hearts++; journalSave(); } }
+  lsSet(LS_KEYS.favs, stashFavs);
+}
+function stashTracks(){
+  const n = stashFavs.length;
+  return stashFavs.map((f,i)=>{
+    const frac = n<=1 ? .5 : i/(n-1);
+    const phase = frac<.34 ? 'up' : (frac>.72 ? 'down' : 'peak');
+    const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
+    return { title:f.title, artist:f.artist, id:(f.yt!==undefined ? f.yt : f.id), spotify:f.spotify||null, energy:energy, phase:phase, orig:i, borrowed:false };
+  });
+}
+/* the stash is a room too — registered here so it never shows in pickers */
+ROOMS['stash'] = { label:'your stash', desc:'Your favorites, sequenced like a room of their own.', pal:['#140b1e','#3a2060','#ffd94d','#ff8ac2'], speed:.6 };
+
+/* ---- play history + skips (the Trip Sequencer reads these) ---- */
+function stashRecordPlay(id){
+  stashHistory[id] = Date.now();
+  const ids = Object.keys(stashHistory);
+  if(ids.length > 400){ ids.sort((a,b)=> stashHistory[a]-stashHistory[b]); ids.slice(0, ids.length-400).forEach(k=> delete stashHistory[k]); }
+  lsSet(LS_KEYS.history, stashHistory);
+  state._listenT0 = Date.now();
+  journalEnsureOpen();
+  if(journalOpen){
+    journalOpen.tracks++;
+    journalTouch();
+  }
+}
+function stashNoteSkip(newIdx){
+  const leaving = currentTrack();
+  if(!leaving || !state._listenT0 || !state.playing || newIdx===state.idx) return;
+  const heard = (Date.now()-state._listenT0)/1000;
+  if(heard>2 && heard<45){ const k = trackKeyOf(leaving); stashSkips[k] = (stashSkips[k]||0)+1; lsSet(LS_KEYS.skips, stashSkips); }
+}
+
+/* ---- session persistence ---- */
+function saveSession(){
+  if(!state.roomKey || state.idx<0 || !currentTrack()) return;
+  let pos=0; try{ pos = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime()||0) : 0; }catch(e){}
+  lsSet(LS_KEYS.session, { roomKey:state.roomKey, trackKey:state.trackKey, moodName:state.moodName, idx:state.idx, trackId:trackKeyOf(currentTrack()), pos:Math.floor(pos), dose:state.dose, ts:Date.now() });
+}
+let lastTick = Date.now();
+setInterval(()=>{
+  const now = Date.now();
+  if(state.playing && state.roomKey){
+    const r = roomStats(state.roomKey); r.minutes = (r.minutes||0) + (now-lastTick)/60000; saveStats();
+    saveSession();
+    if(journalOpen){ journalOpen.minutes = (journalOpen.minutes||0) + (now-lastTick)/60000; journalTouch(); }
+  }
+  lastTick = now;
+}, 5000);
+addEventListener('pagehide', saveSession);
+addEventListener('pagehide', ()=> journalTouch());
+
+/* ---- session journal: every session remembered, latest on top ----
+   One entry per listening session: sequential number, room, when it
+   started, dosage, tracks played, hearts given, minutes listened and
+   the furthest arc stage reached — plus the resume payload (track,
+   position, dosage) so any entry can be re-entered where it left
+   off. Capped at the last 50 sessions. Device-only, like everything
+   in the stash. */
+function journalSave(){ if(stashJournal) lsSet(LS_KEYS.journal, stashJournal); }
+const JOURNAL_STAGE_RANK = { 'come-up':0, 'peak':1, 'comedown':2 };
+function journalStageNow(){
+  const t = currentTrack();
+  if(t && t.phase) return t.phase==='up' ? 'come-up' : (t.phase==='down' ? 'comedown' : 'peak');
+  return null;
+}
+function journalTouch(){
+  if(!journalOpen) return;
+  const t = currentTrack();
+  journalOpen.updated = Date.now();
+  journalOpen.dose = state.dose;
+  if(state.idx>=0) journalOpen.idx = state.idx;
+  if(t) journalOpen.trackId = trackKeyOf(t);
+  let pos=0; try{ pos = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime()||0) : 0; }catch(e){}
+  if(pos) journalOpen.pos = Math.floor(pos);
+  const st = journalStageNow();
+  if(st && JOURNAL_STAGE_RANK[st] > (JOURNAL_STAGE_RANK[journalOpen.stage]||0)) journalOpen.stage = st;
+  journalSave();
+}
+function journalEnsureOpen(){
+  if(!state.roomKey) return;
+  if(journalOpen && journalOpen.roomKey !== state.roomKey) journalOpen = null;
+  if(journalOpen) return;
+  if(!stashJournal) stashJournal = { next:1, entries:[] };
+  if(journalTarget){
+    const t = stashJournal.entries.find(e=> e.n===journalTarget && e.roomKey===state.roomKey);
+    journalTarget = null;
+    if(t){
+      journalOpen = t;
+      const i = stashJournal.entries.indexOf(t);
+      if(i>0){ stashJournal.entries.splice(i,1); stashJournal.entries.unshift(t); }
+      t.updated = Date.now();
+      journalSave();
+      return;
+    }
+  }
+  const now = Date.now();
+  journalOpen = { n:stashJournal.next++, roomKey:state.roomKey, trackKey:state.trackKey, moodName:state.moodName, started:now, updated:now, dose:state.dose, tracks:0, hearts:0, minutes:0, stage:'come-up', idx:-1, trackId:null, pos:0 };
+  stashJournal.entries.unshift(journalOpen);
+  while(stashJournal.entries.length > 50) stashJournal.entries.pop();
+  journalSave();
+}
+function journalLatestN(){
+  if(!stashJournal || !stashJournal.entries.length) return null;
+  const e = stashJournal.entries[0];
+  return (window.PAGE && e.roomKey===window.PAGE.room) ? e.n : null;
+}
+/* ---- migration: the old single saved session becomes Session 1 ---- */
+function journalMigrate(){
+  if(stashJournal) return;
+  stashJournal = { next:1, entries:[] };
+  const s = lsGet(LS_KEYS.session, null);
+  if(s && s.roomKey){
+    let stage = 'peak';
+    try{ stage = phaseWord(s.idx||0, s.trackKey||s.roomKey).replace('the ',''); }catch(e){}
+    stashJournal.entries.push({ n:1, roomKey:s.roomKey, trackKey:s.trackKey||s.roomKey, moodName:s.moodName||null, started:s.ts||Date.now(), updated:s.ts||Date.now(), dose:(s.dose===0||s.dose===1||s.dose===2)?s.dose:1, tracks:(s.idx||0)+1, hearts:0, minutes:0, stage:stage, idx:s.idx||0, trackId:s.trackId||null, pos:s.pos||0 });
+    stashJournal.next = 2;
+  }
+  journalSave();
+}
+journalMigrate();
+
+/* ---- dosage preference ---- */
+function applyDose(d){
+  state.dose = d;
+  const el = $('#doseRange'); if(el) el.value = d;
+  const out = $('#doseOut'); if(out) out.textContent = DOSE_NAMES[d];
+  visualIntensity = [0.55,1,1.6][d];
+}
+(function(){
+  const saved = lsGet(LS_KEYS.dose, null);
+  if(saved===0 || saved===1 || saved===2) applyDose(saved);
+  const el = $('#doseRange');
+  if(el) el.addEventListener('input', ()=> lsSet(LS_KEYS.dose, state.dose));
+})();
+
+/* ---- NPC color: your character wears your most-visited room ---- */
+function hexHue(hex){
+  const c = hexRgb(hex).map(v=> v/255);
+  const mx = Math.max(c[0],c[1],c[2]), mn = Math.min(c[0],c[1],c[2]);
+  if(mx===mn) return 0;
+  const d = mx-mn;
+  let h = mx===c[0] ? ((c[1]-c[2])/d)%6 : (mx===c[1] ? (c[2]-c[0])/d+2 : (c[0]-c[1])/d+4);
+  h *= 60; return h<0 ? h+360 : h;
+}
+function mostVisitedRoom(){
+  let best=null, bestMin=0;
+  Object.keys(stashStats.rooms||{}).forEach(k=>{ const m=(stashStats.rooms[k]||{}).minutes||0; if(m>bestMin){ bestMin=m; best=k; } });
+  return best;
+}
+function partyHue(id, name){
+  if(name && state.party.name && name===state.party.name){
+    const mv = mostVisitedRoom();
+    if(mv && ROOMS[mv]) return hexHue(ROOMS[mv].pal[2]);
+  }
+  return hueFor(id);
+}
+
+/* ---- visits, passport stamps, sitter memory ---- */
+let entryCount = 0, greeted = false;
+function agoText(ms){
+  const min = ms/60000;
+  if(min < 120) return 'a little while ago';
+  if(min < 60*36) return Math.round(min/60)+' hours ago';
+  return Math.round(min/1440)+' days ago';
+}
+function maybeGreet(){
+  if(!priorSession || !priorSession.ts) return;
+  const away = Date.now() - priorSession.ts;
+  if(away < 30*60000) return;
+  const label = priorSession.moodName ? ('the '+priorSession.moodName+' mood') : roomLabel(priorSession.roomKey);
+  const txt = 'welcome back. last time it was '+label+' — that was '+agoText(away)+'. the room kept your seat.';
+  setTimeout(()=>{
+    const tog = $('#sitterToggle'); if(tog && !tog.checked) return;
+    const el = $('#sitter'); if(!el) return;
+    $('#sitterText').textContent = txt;
+    el.classList.add('show');
+    setTimeout(()=> el.classList.remove('show'), 8000);
+  }, 2600);
+}
+const _enterSession = enterSession;
+enterSession = function(key, trackKey, moodName, autoplay){
+  _enterSession(key, trackKey, moodName, autoplay);
+  entryCount++;
+  if(key==='stash'){
+    $('#roomTitle').textContent = '♥ your stash';
+    $('#roomSub').textContent = stashFavs.length ? 'Every track you ever hearted — sequenced like a room of its own.' : 'Nothing here yet.';
+    if(!stashFavs.length) $('#nowPlaying').textContent = 'Your stash is empty — tap the ♥ on any track in any room and it will live here.';
+    setPaletteTarget(ROOMS.stash.pal, ROOMS.stash.speed, 'smoke', undefined);
+  }
+  if(state.roomKey && (entryCount>1 || state.started)){
+    const r = roomStats(state.roomKey); r.visits = (r.visits||0)+1; stashStats.lastRoom = state.roomKey; saveStats();
+  }
+  if(!greeted){ greeted = true; maybeGreet(); }
+};
+
+/* ---- resume ---- */
+function phaseWord(idx, trackKey){
+  const n = roomTracks(trackKey).length;
+  const frac = n<=1 ? .5 : idx/(n-1);
+  return frac<.34 ? 'the come-up' : (frac>.72 ? 'the comedown' : 'the peak');
+}
+function doRestore(s){
+  if(!s || !ROOMS[s.roomKey]) return;
+  if(s.dose===0 || s.dose===1 || s.dose===2){ applyDose(s.dose); lsSet(LS_KEYS.dose, s.dose); }
+  enterSession(s.roomKey, s.trackKey, s.moodName, false);
+  if(!state.order.length) return;
+  const idx = Math.max(0, Math.min(s.idx||0, state.order.length-1));
+  playCurrent(idx);
+  if(s.pos > 3) setTimeout(()=>{ try{ ytPlayer && ytPlayer.seekTo && ytPlayer.seekTo(s.pos, true); }catch(e){} }, 900);
+}
+(function(){
+  if(!window.PAGE) return;
+  const params = new URLSearchParams(location.search);
+  /* journal resume: ?session=N re-opens that session-journal entry */
+  const sn = parseInt(params.get('session')||'', 10);
+  if(sn && stashJournal){
+    const entry = stashJournal.entries.find(e=> e.n===sn);
+    const match = entry && entry.roomKey===window.PAGE.room && (entry.moodName ? entry.moodName===(window.PAGE.mood||null) : (entry.trackKey||entry.roomKey)===(window.PAGE.trackKey||window.PAGE.room));
+    if(match){
+      journalTarget = entry.n;
+      if(entry.trackId) setTimeout(()=> doRestore(entry), 60);
+      return;
+    }
+  }
+  if(!priorSession || !priorSession.trackId) return;
+  if(priorSession.roomKey !== window.PAGE.room) return;
+  if(params.get('resume')==='1'){ journalTarget = journalLatestN(); setTimeout(()=> doRestore(priorSession), 60); return; }
+  const label = priorSession.moodName ? ('the '+priorSession.moodName+' mood') : roomLabel(priorSession.roomKey);
+  const posTxt = priorSession.pos>=45 ? (Math.round(priorSession.pos/60)+' min in') : (priorSession.pos>3 ? (Math.round(priorSession.pos)+' sec in') : '');
+  $('#resumeText').textContent = 'Welcome back — you left '+label+' at '+phaseWord(priorSession.idx||0, priorSession.trackKey||priorSession.roomKey)+(posTxt ? ', '+posTxt : '')+'. Resume?';
+  $('#resumeCard').classList.add('on');
+  $('#resumeBtn').addEventListener('click', ()=>{ journalTarget = journalLatestN(); $('#resumeCard').classList.remove('on'); doRestore(priorSession); });
+  $('#resumeDismiss').addEventListener('click', ()=> $('#resumeCard').classList.remove('on'));
+})();
+
+/* ---- stash panel ---- */
+function renderStash(){
+  const keys = Object.keys(ROOMS).filter(k=> k!=='stash');
+  const got = keys.filter(k=> (stashStats.rooms[k]||{}).visits>0);
+  const mins = Object.keys(stashStats.rooms||{}).reduce((a,k)=> a+((stashStats.rooms[k]||{}).minutes||0), 0);
+  $('#stashStats').textContent = 'About '+Math.round(mins)+' minutes in the rooms · '+stashFavs.length+' favorite'+(stashFavs.length===1?'':'s')+' saved · '+got.length+' of '+keys.length+' passport stamps.';
+  $('#passport').innerHTML = keys.map(k=>{
+    const r = ROOMS[k], fam = famDef(k), has = (stashStats.rooms[k]||{}).visits>0;
+    return '<span class="stamp'+(has?' got':'')+'" style="--sb:'+r.pal[1]+'; --sc:'+r.pal[2]+'">'+fam.emoji+' '+r.label+(has?' ✓':'')+'</span>';
+  }).join('');
+  renderJournal();
+}
+/* ---- session journal UI: latest on top, every entry resumable ---- */
+function journalWhen(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined,{ weekday:'short', month:'short', day:'numeric' }) + ' · ' + d.toLocaleTimeString(undefined,{ hour:'numeric', minute:'2-digit' });
+}
+function journalDetail(e){
+  const bits = [ e.tracks + ' track' + (e.tracks===1 ? '' : 's') ];
+  if(e.hearts) bits.push(e.hearts + ' ♥');
+  bits.push('reached the ' + e.stage);
+  bits.push(Math.round(e.minutes||0) + ' min');
+  bits.push(DOSE_NAMES[e.dose] || 'Standard');
+  return bits.join(' · ');
+}
+function journalMatchesPage(e){
+  if(!window.PAGE) return false;
+  return e.roomKey===window.PAGE.room && (e.moodName ? e.moodName===(window.PAGE.mood||null) : (e.trackKey||e.roomKey)===(window.PAGE.trackKey||window.PAGE.room));
+}
+function renderJournal(){
+  const host = $('#journalList'); if(!host) return;
+  const entries = (stashJournal && stashJournal.entries) || [];
+  if(!entries.length){ host.innerHTML = '<p class="jempty">No sessions yet — your journal starts with your first trip.</p>'; return; }
+  const back = document.querySelector('.backlink');
+  const lobbyBase = back ? back.getAttribute('href') : '';
+  host.innerHTML = '';
+  entries.forEach(e=>{
+    const div = document.createElement('div'); div.className = 'jentry';
+    const label = e.moodName ? ('the '+e.moodName+' mood') : roomLabel(e.roomKey);
+    div.innerHTML = '<div class="jhead">Session '+e.n+' — '+label+'</div><div class="jmeta">'+journalWhen(e.started)+'<br>'+journalDetail(e)+'</div>';
+    const row = document.createElement('div'); row.className = 'jrow';
+    if(journalMatchesPage(e)){
+      const b = document.createElement('button'); b.className = 'cbtn'; b.type = 'button'; b.textContent = '▶ Resume this session';
+      b.addEventListener('click', ()=>{ journalTarget = e.n; $('#stashPanel').classList.remove('on'); doRestore(e); });
+      row.appendChild(b);
+    } else {
+      const a = document.createElement('a'); a.className = 'cbtn';
+      a.href = lobbyBase + (e.moodName ? ('mood/'+e.moodName+'/') : (e.roomKey+'/')) + '?resume=1&session=' + e.n;
+      a.textContent = '▶ Resume this session';
+      row.appendChild(a);
+    }
+    div.appendChild(row);
+    host.appendChild(div);
+  });
+}
+$('#stashBtn').addEventListener('click', ()=>{
+  const p = $('#stashPanel');
+  p.classList.toggle('on');
+  if(p.classList.contains('on')) renderStash();
+});
+$('#stashPlay').addEventListener('click', ()=>{
+  if(!stashFavs.length){ toast('Heart a track first — your stash is empty'); return; }
+  if(window.PAGE && window.PAGE.room==='stash'){ $('#stashPanel').classList.remove('on'); playCurrent(0); }
+  else location.href = '../../stash/';
+});
+$('#forgetBtn').addEventListener('click', ()=>{
+  if(!confirm('Forget everything? This wipes your name, favorites, passport, skips, saved session and session journal on this device.')) return;
+  Object.keys(localStorage).filter(k=> k.indexOf('sensidose.')===0 || k==='sensidose-name').forEach(k=> localStorage.removeItem(k));
+  stashStats = { rooms:{}, lastRoom:null }; stashFavs = []; stashSkips = {}; stashHistory = {};
+  stashJournal = null; journalOpen = null; journalTarget = null;
+  renderStash();
+  const rc = $('#resumeCard'); if(rc) rc.classList.remove('on');
+  toast('Forgotten. Fresh slate — the rooms are still here.');
+});
+/* on the stash page itself, the memory panel starts open */
+if(window.PAGE && window.PAGE.room==='stash'){ $('#stashPanel').classList.add('on'); renderStash(); }
+
+/* =====================================================================
+   THE TRIP SEQUENCER — how a room's pool becomes tonight's trip.
+
+   THE POOL. A room never sequences from its own list alone. Its
+   effective pool = its own tracks + compatible tracks borrowed from
+   neighbor rooms (the BORROW map lives in library.js, next to the
+   tracks, in one hand-editable file). Borrowed tracks are
+   deduped against the room's own, tagged `borrowed`, shown in the
+   track list as "↳ from <room>", and weighted a little lower (0.65×)
+   so the room's own picks stay the backbone. No room a listener can
+   enter sequences from fewer than ~8 tracks.
+
+   THE ARC. Every track carries a band from its position in its home
+   list: come-up → peak → comedown. The sequencer groups the pool
+   into those three tiers and shuffles WITHIN each tier, then lays
+   the tiers down in arc order — so every trip is different, but
+   every trip is still a journey: gentle open, biggest middle, soft
+   landing. Dosage bends the tiers: Microdose stretches the come-up
+   (the gentler half of the peak slides down into it); Full Send
+   fattens the peak (the loudest come-up and comedown tracks get
+   pulled into the middle).
+
+   THE BAG. Within a tier, tracks are drawn by weighted random
+   sampling WITHOUT replacement — a shuffle-bag. Nothing repeats
+   until the tier is exhausted, and the tiers never interleave, so
+   nothing repeats until the whole sequence has played.
+
+   THE WEIGHTS (this is where the person comes in):
+   - ♥ favorites: 2.5× — your hearted tracks surface early and often.
+   - skipped twice: 0.2× — a track you keep skipping sinks to the
+     deep end of its tier for you, and only you.
+   - recency: a track you played recently is downweighted on a
+     curve — 0.15× right after playing, recovering linearly to full
+     weight over ~7 days. Yesterday's anthem sits today out.
+   - borrowed: 0.65× (see above).
+
+   THE OPENER RULE. A session never opens with the previous
+   session's opener (its weight is zeroed for the first draw,
+   unless it's the only track in the tier).
+
+   THE SESSION CAP. Pools now run to hundreds of tracks (the
+   Master Catalog). A session deals at most 120 of them — hours of
+   music — allocated across the tiers in proportion to their size.
+   The bag rule holds inside the deal; the next landing deals a
+   fresh hand from the full pool, recency-weighted so yesterday's
+   deal stays yesterday's.
+
+   RESEEDING. The sequence is built fresh on every landing and
+   every dosage change. Same room, never the same trip.
+   ===================================================================== */
+const TripSequencer = (function(){
+  const BORROW_MAP = (typeof BORROW !== 'undefined' && BORROW) ? BORROW : {};
+  function poolFor(trackKey){
+    const own = roomTracks(trackKey).map(t=> Object.assign({}, t, { borrowed:false }));
+    const seen = new Set(own.map(t=> trackKeyOf(t)));
+    const pool = own.slice();
+    (BORROW_MAP[trackKey]||[]).forEach(src=>{
+      roomTracks(src).forEach(t=>{
+        const k = trackKeyOf(t);
+        if(seen.has(k)) return;
+        seen.add(k);
+        pool.push(Object.assign({}, t, { borrowed:true, from:src }));
+      });
+    });
+    return pool;
+  }
+  function weightOf(t, now){
+    let w = t.borrowed ? 0.65 : 1;
+    const key = trackKeyOf(t);
+    if(isFav(key)) w *= 2.5;
+    if((stashSkips[key]||0) >= 2) w *= 0.2;
+    const last = stashHistory[key];
+    if(last){
+      const days = (now-last)/86400000;
+      if(days < 7) w *= (0.15 + 0.85*(days/7));
+    }
+    return Math.max(w, 0.01);
+  }
+  function tierOf(t, dose){
+    let tier = t.phase==='up' ? 0 : (t.phase==='peak' ? 1 : 2);
+    if(dose===0 && tier===1 && t.energy<=2) tier = 0;   /* microdose stretches the come-up */
+    if(dose===2 && tier===0 && t.energy>=2) tier = 1;   /* full send fattens the peak */
+    if(dose===2 && tier===2 && t.energy>=2) tier = 1;
+    return tier;
+  }
+  const SESSION_LEN = 120;
+  function build(trackKey, dose){
+    const pool = poolFor(trackKey);
+    const now = Date.now();
+    const prevOpener = lsGet('sensidose.opener.'+trackKey, null);
+    const tiers = [0,1,2].map(tier=> pool.filter(t=> tierOf(t, dose)===tier));
+    let alloc = tiers.map(b=> b.length);
+    if(pool.length > SESSION_LEN){
+      alloc = tiers.map(b=> b.length ? Math.max(1, Math.round(SESSION_LEN * b.length/pool.length)) : 0);
+      const drift = SESSION_LEN - alloc.reduce((a,b)=> a+b, 0);
+      let big = 0; tiers.forEach((b,i)=>{ if(b.length > tiers[big].length) big = i; });
+      alloc[big] = Math.max(0, alloc[big] + drift);
+    }
+    const seq = [];
+    tiers.forEach((bag0, tier)=>{
+      const bag = bag0.slice();
+      let drawn = 0;
+      while(bag.length && drawn < alloc[tier]){
+        let total = 0;
+        const ws = bag.map(t=>{
+          let w = weightOf(t, now);
+          if(seq.length===0 && prevOpener && trackKeyOf(t)===prevOpener && bag.length>1) w = 0;
+          total += w; return w;
+        });
+        let r = Math.random()*total, idx = bag.length-1;
+        for(let i=0;i<ws.length;i++){ r -= ws[i]; if(r<=0){ idx = i; break; } }
+        seq.push(bag.splice(idx,1)[0]);
+        drawn++;
+      }
+    });
+    if(seq.length) lsSet('sensidose.opener.'+trackKey, trackKeyOf(seq[0]));
+    return seq;
+  }
+  return { build: build, poolFor: poolFor };
+})();
+
+/* ---- pick your poison toggle ---- */
+function syncPlatBtns(){
+  const pref = lsGet('sensidose.platform', 'youtube');
+  const y = $('#platYt'), s = $('#platSp');
+  if(y) y.classList.toggle('on', pref!=='spotify');
+  if(s) s.classList.toggle('on', pref==='spotify');
+}
+$('#platYt').addEventListener('click', ()=>{
+  lsSet('sensidose.platform', 'youtube'); syncPlatBtns();
+  const t = currentTrack();
+  if(t && t.id && stageMode!=='youtube') jumpTo(state.idx);
+});
+$('#platSp').addEventListener('click', ()=>{
+  lsSet('sensidose.platform', 'spotify'); syncPlatBtns();
+  const t = currentTrack();
+  if(t && t.spotify) jumpTo(state.idx);
+  else toast('This track is YouTube-only — the Spotify stage picks up on tracks that have it');
+});
+syncPlatBtns();
+</script>
+<script>
+/* ================= NPC PRESENCE ================= */
+const npcCtx = document.getElementById('npc').getContext('2d');
+let npcLastTs = 0;
+function hueFor(id){ let h=0; for(let i=0;i<id.length;i++) h=(h*31 + id.charCodeAt(i))%360; return h; }
+function addPeer(id, name, entering){
+  if(state.party.peers.has(id)) return;
+  const fromLeft = Math.random()<0.5;
+  state.party.peers.set(id, {
+    id, name, hue: partyHue(id, name), lane: Math.floor(Math.random()*3),
+    x: entering ? (fromLeft? -0.03 : 1.03) : (0.08+Math.random()*0.84),
+    targetX: 0.08+Math.random()*0.84, walkPh: Math.random()*6.28, bobPh: Math.random()*6.28,
+    idleFor: 0, leaving:false
+  });
+}
+function drawNPCs(t){
+  const nc = document.getElementById('npc');
+  npcCtx.clearRect(0,0,nc.width,nc.height);
+  if(!state.party.mode || !state.party.peers.size) return;
+  const dt = Math.min(0.05, npcLastTs? t-npcLastTs : 0.016); npcLastTs = t;
+  const u = DPR, ground = BH - 10*u;
+  state.party.peers.forEach(p=>{
+    const dx = p.targetX - p.x, adx = Math.abs(dx);
+    const moving = adx > 0.004;
+    if(moving){
+      p.x += Math.sign(dx) * Math.min(adx, 0.055*dt* (p.leaving?1.6:1));
+      p.walkPh += dt*9; p.idleFor = 0;
+    } else {
+      if(p.leaving){ state.party.peers.delete(p.id); return; }
+      p.idleFor += dt;
+      if(p.idleFor > 2.5+ (p.bobPh%3)){ p.targetX = 0.05+Math.random()*0.9; p.idleFor = 0; }
+    }
+    const x = p.x*BW, laneY = p.lane*13*u;
+    const bob = moving ? Math.abs(Math.sin(p.walkPh))*2.2*u : Math.sin(t*2+p.bobPh)*1.4*u;
+    const feetY = ground - laneY;
+    const legSwing = moving ? Math.sin(p.walkPh)*4.5*u : 0;
+    /* shadow */
+    npcCtx.fillStyle='rgba(0,0,0,.35)';
+    npcCtx.beginPath(); npcCtx.ellipse(x, feetY, 10*u, 3*u, 0, 0, 6.29); npcCtx.fill();
+    /* legs */
+    npcCtx.strokeStyle='rgba(10,12,20,.9)'; npcCtx.lineWidth=3*u; npcCtx.lineCap='round';
+    npcCtx.beginPath();
+    npcCtx.moveTo(x-2*u, feetY-11*u+bob); npcCtx.lineTo(x-2*u+legSwing, feetY);
+    npcCtx.moveTo(x+2*u, feetY-11*u+bob); npcCtx.lineTo(x+2*u-legSwing, feetY);
+    npcCtx.stroke();
+    /* body */
+    npcCtx.fillStyle='hsl('+p.hue+',70%,55%)';
+    const bw=15*u, bh=17*u, bx=x-bw/2, by=feetY-11*u-bh+bob;
+    if(npcCtx.roundRect){ npcCtx.beginPath(); npcCtx.roundRect(bx,by,bw,bh,5*u); npcCtx.fill(); }
+    else npcCtx.fillRect(bx,by,bw,bh);
+    /* head */
+    npcCtx.fillStyle='#f2c79b';
+    npcCtx.beginPath(); npcCtx.arc(x, by-6*u, 6*u, 0, 6.29); npcCtx.fill();
+    npcCtx.fillStyle='hsl('+p.hue+',70%,38%)';
+    npcCtx.beginPath(); npcCtx.arc(x, by-8*u, 6*u, Math.PI, 6.29); npcCtx.fill();
+    /* name */
+    const label = p.name + (p.name===state.party.name ? ' (you)' : '') + (p.name===state.party.hostName ? ' 👑' : '');
+    npcCtx.font = '600 '+(11*u)+'px system-ui, sans-serif';
+    npcCtx.textAlign='center';
+    const ny = by - 18*u + Math.sin(t*2.2+p.bobPh)*2*u;
+    npcCtx.fillStyle='rgba(0,0,0,.55)';
+    npcCtx.fillText(label, x+1, ny+1);
+    npcCtx.fillStyle='#fff';
+    npcCtx.fillText(label, x, ny);
+  });
+}
+
+/* ================= LISTENING PARTY ================= */
+const VIBE_A=['Mellow','Cosmic','Velvet','Electric','Golden','Midnight','Lazy','Lucky','Dreamy','Funky','Amber','Cosmic'];
+const VIBE_N=['Fox','Gardener','Traveler','Otter','Wizard','Panda','Comet','Sailor','Poet','Bear','Falcon','Turtle'];
+function vibeName(){ return VIBE_A[Math.floor(Math.random()*VIBE_A.length)]+' '+VIBE_N[Math.floor(Math.random()*VIBE_N.length)]; }
+function myName(){ return localStorage.getItem('sensidose.name') || localStorage.getItem('sensidose-name') || vibeName(); }
+function makeCode(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<4;i++) s+=A[Math.floor(Math.random()*A.length)]; return s; }
+
+function partyStatus(html){ $('#partyStatus').innerHTML = html; }
+function refreshPartyStatus(){
+  const n = state.party.peers.size;
+  if(state.party.mode==='host') partyStatus('🎉 Party code <b>'+state.party.code+'</b> · '+n+' in the room · you are the host — your play, pause and track changes sync to everyone.');
+  else if(state.party.mode==='guest') partyStatus('🎧 In party <b>'+state.party.code+'</b> · '+n+' in the room · the host is driving — sit back and ride.');
+}
+function showPartyBar(){
+  $('#partyBar').classList.add('on');
+  $('#partyLink').value = 'https://sensidose.sensicode99.com/' + (window.PAGE ? window.PAGE.path : (state.moodName ? '#/mood/'+state.moodName : '#/' + state.roomKey)) + '?party=' + state.party.code;
+  refreshPartyStatus();
+}
+function endPartyLocal(note){
+  stopPoller();
+  if(state.party.ws){ try{ state.party.ws.onclose=null; state.party.ws.close(); }catch(e){} state.party.ws=null; }
+  state.party.mode=null; state.party.code=null; state.party.hostName=null; state.party.hostSeen=false; state.party.ended=false;
+  state.party.peers.clear();
+  $('#partyBar').classList.remove('on');
+  $('#joinBar').classList.remove('on');
+  $('#partyBtn').disabled=false; $('#partyBtn').textContent='🎉 Start a Listening Party';
+  renderTrackList();
+  if(note) toast(note);
+  if(state.roomKey && !state.moodName) setHash(state.roomKey, null);
+  if(state.moodName) history.replaceState(null,'','#/mood/'+state.moodName);
+}
+/* ---- party wire protocol (shared with the sensidose-live server) ----
+   WS: wss://sensidose-live.sensimillhai.workers.dev/party/<CODE>
+   out: {t:'join', name, host?} on open · host {t:'state', index, playing, time, trackId}
+        on any playback change + when {t:'need-state'} arrives ·
+        guests {t:'request-state'} on join and every ~10s for drift
+   in:  {t:'presence', users:[{name,host}]} · {t:'state', ..., serverTs} (guests apply) ·
+        {t:'joined', name} / {t:'left', name} toasts · {t:'need-state'} (host only) */
+function sendParty(obj){
+  const P = state.party;
+  if(P.ws && P.ws.readyState===1){ try{ P.ws.send(JSON.stringify(obj)); }catch(e){} }
+}
+function requestState(){ sendParty({t:'request-state'}); }
+function startGuestPoller(){
+  const P = state.party;
+  if(P.poller) return;
+  requestState();
+  P.poller = setInterval(requestState, 10000);
+}
+function stopPoller(){ const P = state.party; if(P.poller){ clearInterval(P.poller); P.poller=null; } }
+function applyPresence(users){
+  const P = state.party;
+  const list = (users||[]).filter(u=> u && u.name);
+  const names = new Set(list.map(u=>u.name));
+  const hostEntry = list.find(u=> u.host);
+  const hostName = hostEntry ? hostEntry.name : null;
+  /* the server is the referee on the host seat — reconcile my role from the roster */
+  const me = list.find(u=> u.name===P.name);
+  if(me){
+    const role = me.host ? 'host' : 'guest';
+    if(role!==P.mode){
+      P.mode = role;
+      $('#partyBtn').textContent = role==='host' ? '🎉 Party live — you host' : '🎧 Party live — guest';
+      if(role==='guest'){ startGuestPoller(); renderTrackList(); }
+      else { stopPoller(); hostBroadcast(); }
+    }
+  }
+  /* NPC roster: new names walk in, gone names walk out */
+  names.forEach(n=>{ if(!P.peers.has(n)) addPeer(n, n, true); });
+  P.peers.forEach(p=>{ if(!names.has(p.name) && !p.leaving){ p.leaving=true; p.targetX = p.x<0.5? -0.05 : 1.05; } });
+  /* host tracking: a guest whose host vanishes is solo again (no host migration in V1) */
+  if(hostName){ P.hostName = hostName; P.hostSeen = true; }
+  else {
+    P.hostName = null;
+    if(P.mode==='guest' && P.hostSeen){ endPartyLocal('The host left — the party\'s over. You\'re solo now 🎧'); return; }
+  }
+  refreshPartyStatus();
+}
+function connectParty(code, asHost, name){
+  const P = state.party;
+  P.ended = false; P.name = String(name||'Guest').slice(0,24); P.hostSeen = false; P.hostName = null;
+  let opened=false;
+  let ws;
+  try{ ws = new WebSocket(PARTY_WS + '/party/' + code); }
+  catch(e){ partyOffline(); return; }
+  P.ws = ws;
+  const timeout = setTimeout(()=>{ if(!opened){ try{ws.close();}catch(e){} partyOffline(); } }, 6000);
+  ws.onopen = ()=>{
+    opened = true; clearTimeout(timeout);
+    const join = {t:'join', name:P.name};
+    if(asHost) join.host = true;
+    sendParty(join);
+    P.mode = asHost ? 'host' : 'guest';
+    $('#joinBar').classList.remove('on');
+    showPartyBar();
+    $('#partyBtn').textContent = asHost ? '🎉 Party live — you host' : '🎧 Party live — guest';
+    if(asHost){ setHash(state.roomKey, code); hostBroadcast(); toast('Party started — share the invite link 🎉'); }
+    else { toast('You joined the trip 🎧'); renderTrackList(); startGuestPoller(); }
+    refreshPartyStatus();
+  };
+  ws.onmessage = ev=>{
+    let m; try{ m = JSON.parse(ev.data); }catch(e){ return; }
+    if(!m || typeof m.t!=='string') return;
+    if(m.t==='presence') applyPresence(m.users);
+    else if(m.t==='joined'){ if(m.name && m.name!==P.name) toast(m.name+' joined the trip 🎧'); }
+    else if(m.t==='left'){ if(m.name && m.name!==P.name) toast(m.name+' left the party'); }
+    else if(m.t==='need-state'){ if(P.mode==='host') hostBroadcast(); }
+    else if(m.t==='state' && P.mode==='guest'){ m._recv = Date.now(); applyHostState(m); }
+  };
+  ws.onclose = ()=>{
+    clearTimeout(timeout);
+    if(P.mode && !P.ended){ endPartyLocal('Party connection dropped — solo mode still works'); }
+  };
+  ws.onerror = ()=>{ /* onclose follows */ };
+}
+function partyOffline(){
+  toast('Party server offline — solo mode still works');
+  $('#partyBtn').disabled=false;
+  $('#partyBtn').textContent='🎉 Start a Listening Party';
+  if(state.party.mode){ endPartyLocal(); }
+  else { partyStatus(''); $('#partyBar').classList.add('on'); partyStatus('⚠️ Party server offline — solo mode still works. (Listening parties light up here soon.)'); }
+}
+function hostBroadcast(){
+  const P = state.party;
+  if(P.mode!=='host' || !currentTrack()) return;
+  let time=0; try{ time = ytPlayer && ytPlayer.getCurrentTime ? (ytPlayer.getCurrentTime()||0) : 0; }catch(e){}
+  const spStage = stageMode==='spotify';
+  sendParty({ t:'state', index: state.idx, playing: spStage ? true : state.playing, time: spStage ? 0 : time, trackId: trackKeyOf(currentTrack()) });
+}
+function applyHostState(m){
+  if(!m || !m.trackId) return;
+  if(!ytReady || !ytPlayer){ state._pendingHost = m; return; }
+  let target = (typeof m.index==='number' && state.order[m.index] && trackKeyOf(state.order[m.index])===m.trackId)
+    ? m.index : state.order.findIndex(t=> trackKeyOf(t)===m.trackId);
+  if(target<0) return; /* host is playing something outside this room's pool — stay put */
+  state.started = true; $('#bigPlay').classList.add('hide');
+  const expected = m.time + (m.playing ? Math.max(0,(Date.now()-(m._recv||Date.now())))/1000 : 0);
+  const t = state.order[target];
+  if(t && !t.id && t.spotify){ /* host is on a Spotify-only track — mirror the stage (position sync is YouTube-only) */
+    state.idx = target; showSpotifyStage(t); markNow(); return;
+  }
+  if(state.idx!==target){
+    jumpTo(target, { seek: expected, playing: m.playing, followHost: true });
+  } else {
+    if(stageMode!=='youtube') showYouTubeStage();
+    let cur=0, ps=-1;
+    try{ cur = ytPlayer.getCurrentTime()||0; ps = ytPlayer.getPlayerState(); }catch(e){}
+    if(Math.abs(cur-expected) > 2){ try{ ytPlayer.seekTo(Math.max(0,expected), true); }catch(e){} }
+    if(m.playing && ps!==1){ try{ ytPlayer.playVideo(); }catch(e){} }
+    if(!m.playing && ps===1){ try{ ytPlayer.pauseVideo(); }catch(e){} }
+  }
+}
+setInterval(()=>{ if(state._pendingHost && ytReady){ const m=state._pendingHost; state._pendingHost=null; m._recv=Date.now(); applyHostState(m); } }, 800);
+
+$('#partyBtn').addEventListener('click', ()=>{
+  if(state.party.mode){ $('#partyBar').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  if(!state.roomKey){ toast('Pick a room first — then start the party'); return; }
+  const name = myName();
+  localStorage.setItem('sensidose.name', name);
+  state.party.code = makeCode();
+  $('#partyBtn').disabled=true; $('#partyBtn').textContent='Starting party…';
+  connectParty(state.party.code, true, name);
+});
+$('#joinBtn').addEventListener('click', ()=>{
+  const code = state.party.code || parseHash().party;
+  if(!code) return;
+  let name = $('#nameInput').value.trim() || vibeName();
+  localStorage.setItem('sensidose.name', name);
+  connectParty(code, false, name);
+});
+$('#copyBtn').addEventListener('click', ()=>{
+  const inp = $('#partyLink'); inp.select();
+  const done = ()=> toast('Invite link copied — send it to your people');
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(inp.value).then(done).catch(()=>{ document.execCommand('copy'); done(); }); }
+  else { document.execCommand('copy'); done(); }
+});
+$('#leaveBtn').addEventListener('click', ()=>{
+  const wasHost = state.party.mode==='host';
+  state.party.ended = true;
+  endPartyLocal(wasHost ? 'Party ended' : 'You left the party');
+});
+
+$('#gemBtn').addEventListener('click', ()=>{
+  if(window.PAGE){ location.href = '../../secret/negative-harmony/'; return; }
+  selectRoom('secret/negative-harmony', true); toast('✦ you found the hidden room');
+});
+
+/* ================= INIT ================= */
+if(!window.PAGE) buildPickers();
+(function init(){
+  if(window.PAGE){
+    const P = window.PAGE;
+    if(P.mood){ const md = MOODS.find(x=> x.name===P.mood); if(md) selectMood(md, false); else selectRoom(P.room, false); }
+    else selectRoom(P.room, false);
+    const party = new URLSearchParams(location.search).get('party');
+    if(party){
+      state.party.code = party.toUpperCase();
+      $('#nameInput').value = myName();
+      $('#joinBar').classList.add('on');
+      $('#joinBar').scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    return;
+  }
+  const { path, party } = parseHash();
+  if(path.indexOf('mood/')===0){
+    const md = MOODS.find(x=> x.name===path.slice(5));
+    if(md) selectMood(md, false); else selectRoom('weed/chill', false);
+  } else {
+    selectRoom(ROOMS[path] ? path : 'weed/chill', false);
+  }
+  if(party){
+    state.party.code = party;
+    $('#nameInput').value = myName();
+    $('#joinBar').classList.add('on');
+    $('#joinBar').scrollIntoView({behavior:'smooth', block:'center'});
+  }
+})();
+addEventListener('hashchange', ()=>{
+  if(window.PAGE) return;
+  const { path } = parseHash();
+  if(state.party.mode==='guest') return;
+  if(path.indexOf('mood/')===0){
+    const md = MOODS.find(x=> x.name===path.slice(5));
+    if(md && state.moodName!==md.name) selectMood(md, state.started);
+  }
+  else if(ROOMS[path] && (path!==state.roomKey || state.moodName)) selectRoom(path, state.started);
+});
+</script>
+</body>
+</html>

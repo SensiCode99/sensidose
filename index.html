@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SensiDose — pick your mood</title>
+<meta name="description" content="SensiDose: pick your mood, choose your room. Sixteen living music worlds built from a deep, ever-growing collection — with listening parties and a memory that picks up where you left off.">
+<link rel="canonical" href="https://sensidose.sensicode99.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SensiDose — pick your mood">
+<meta property="og:description" content="Sixteen living music worlds. One dosage slider. Listening parties with your people walking around inside the trip.">
+<meta property="og:url" content="https://sensidose.sensicode99.com/">
+<style>
+  :root{ color-scheme:dark; --bg:#0b0f17; --txt:#e8edf5; --mut:#9fb0c7; --panel:#131a28; --line:#26334d; --acc:#7c5cff; --gold:#ffd94d; }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; overflow-x:hidden;}
+  #bg{position:fixed; inset:0; width:100%; height:100%; z-index:0; display:block;}
+  .vignette{position:fixed; inset:0; z-index:2; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.5) 100%);}
+  .grain{position:fixed; inset:-60px; z-index:3; pointer-events:none; opacity:.055; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E"); animation:gr 1.2s steps(4) infinite;}
+  @keyframes gr{ 0%{transform:translate(0,0);} 25%{transform:translate(-18px,10px);} 50%{transform:translate(12px,-14px);} 75%{transform:translate(-8px,-8px);} 100%{transform:translate(0,0);} }
+  #app{position:relative; z-index:5; max-width:1060px; margin:0 auto; padding:26px 18px 60px;}
+  .hero{text-align:center; padding:34px 0 8px;}
+  .hero h1{margin:0; max-width:100%; font-size:clamp(1.9rem,10.5vw,5rem); letter-spacing:.1em; font-weight:800; background:linear-gradient(92deg,#7ee787,#7c5cff 55%,#ffd94d); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .hero .tag{margin:6px 0 0; font-size:clamp(1.05rem,3.4vw,1.5rem); color:var(--txt);}
+  .hero .credit{margin:10px auto 0; max-width:560px; color:var(--mut); line-height:1.5;}
+  h2.pick{margin:38px 0 12px; font-size:.95rem; letter-spacing:.28em; color:var(--mut); text-align:center;}
+  .moods{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px;}
+  a.mood{display:block; text-decoration:none; color:var(--txt); background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px 14px; text-align:center; font-size:1.15rem; font-weight:700; transition:transform .15s, border-color .15s;}
+  a.mood small{display:block; margin-top:5px; color:var(--mut); font-weight:400; font-size:.8rem;}
+  a.mood:hover{transform:translateY(-2px); border-color:var(--acc);}
+  .fam{margin-top:34px;}
+  .fam h3{margin:0; font-size:1.3rem;}
+  .fam .famtag{margin:4px 0 12px; color:var(--mut);}
+  .rooms{display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px;}
+  a.room{display:block; text-decoration:none; color:var(--txt); background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--rAcc,#7c5cff); border-radius:14px; padding:14px; transition:transform .15s, border-color .15s;}
+  a.room:hover{transform:translateY(-2px); border-color:var(--rAcc,#7c5cff);}
+  a.room .rname{font-weight:700; display:block;}
+  a.room .rdesc{display:block; color:var(--mut); font-size:.88rem; margin-top:4px; line-height:1.4;}
+  a.room .rcount{display:block; margin-top:8px; font-size:.68rem; letter-spacing:.14em; color:var(--rAcc,#7c5cff);}
+  #resumeCard{display:none; margin:22px 0 0; border:1px solid var(--gold); border-radius:16px; padding:14px 16px; background:rgba(19,26,40,.92);}
+  #resumeCard.on{display:block;}
+  #resumeCard p{margin:0 0 10px;}
+  .cbtn{background:#0d1420; border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:10px 14px; font-size:.92rem; cursor:pointer; text-decoration:none; display:inline-block;}
+  .cbtn:hover{border-color:var(--acc);}
+  #stashBox{margin-top:40px; border:1px dashed var(--acc); border-radius:16px; padding:16px; background:rgba(0,0,0,.3);}
+  #stashBox h3{margin:0 0 6px;}
+  #stashBox p{color:var(--mut); margin:6px 0;}
+  #passport{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0;}
+  #stashBox h3.jh{margin:16px 0 4px; font-size:1.02rem;}
+  #journalList{margin-top:8px; display:flex; flex-direction:column; gap:8px;}
+  .jentry{border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:rgba(255,255,255,.02);}
+  .jentry .jhead{font-weight:700;}
+  .jentry .jmeta{color:var(--mut); font-size:.85rem; margin-top:2px; line-height:1.45;}
+  .jentry .jrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .jempty{color:var(--mut); font-size:.9rem; margin:6px 0;}
+  .stamp{font-size:.78rem; padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--mut); opacity:.45;}
+  .stamp.got{opacity:1; color:var(--txt);}
+  .prow{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;}
+  #discordDoor{margin-top:40px; border:1px solid var(--line); border-radius:16px; padding:18px 16px; background:rgba(19,26,40,.92); text-align:center;}
+  #discordDoor h3{margin:0 0 6px;}
+  #discordDoor p{color:var(--mut); margin:6px auto 14px; max-width:520px; line-height:1.5;}
+  .joinBtn{background:var(--acc); border:1px solid var(--acc); color:#fff; border-radius:10px; padding:10px 20px; font-size:.95rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-block; transition:filter .15s, transform .15s;}
+  .joinBtn:hover{filter:brightness(1.18); transform:translateY(-1px);}
+  footer.site{margin-top:48px; text-align:center; color:var(--mut); font-size:.88rem; line-height:1.6;}
+  .gemLink{display:inline-block; margin:14px 5px 0; color:var(--gold); text-decoration:none; font-size:1.1rem; opacity:.3; transition:opacity .3s, transform .3s;}
+  .gemLink:hover{opacity:1; transform:scale(1.25);}
+  @media (prefers-reduced-motion: reduce){ .grain{animation:none;} }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+
+<div id="app">
+  <header class="hero">
+    <h1>SENSIDOSE</h1>
+    <p class="tag">pick your mood.</p>
+    <p class="credit">Sixteen living music worlds — built from a deep collection that never stops growing. Every room is its own place now: pick one, set your dose, sink in. The Trip Sequencer shuffles a fresh journey every visit.</p>
+  </header>
+
+  <section id="resumeCard">
+    <p id="resumeText"></p>
+    <a class="cbtn" id="resumeLink" href="#">▶ Resume where I left off</a>
+  </section>
+
+  <h2 class="pick">WHAT'S YOUR MOOD?</h2>
+  <div class="moods" id="moods"></div>
+
+  <div id="families"></div>
+
+  <section id="stashBox">
+    <h3>♥ Your Stash</h3>
+    <p id="stashStats">Your personal memory lives on this device — favorites, passport stamps, and where you left off.</p>
+    <div id="passport"></div>
+    <h3 class="jh">🗒 Your Sessions</h3>
+    <div id="journalList"></div>
+    <div class="prow">
+      <a class="cbtn" href="stash/">▶ Play your stash</a>
+      <button class="cbtn" id="forgetBtn" type="button">Forget me</button>
+    </div>
+    <p>Your memory lives on this device only — no account, no server, nothing leaves this browser.</p>
+  </section>
+
+  <section id="discordDoor">
+    <h3>💬 SensiDose on Discord</h3>
+    <p>The curation rooms behind SensiDose. File the songs that move you; the best become part of the rooms.</p>
+    <a class="joinBtn" href="https://discord.gg/kvCYD4nV53" target="_blank" rel="noopener">Join the server</a>
+  </section>
+
+  <footer class="site">
+    SensiDose plays through YouTube embeds — all music belongs to its artists and labels.<br>
+    A SensiCode99 listening room.
+    <div><a class="gemLink" href="secret/negative-harmony/" title="✦" aria-label="a hidden room">✦</a><a class="gemLink" href="secret/hypnagogia/" title="✦" aria-label="a hidden room">✦</a><a class="gemLink" href="secret/stillpoint/" title="✦" aria-label="a hidden room">✦</a><a class="gemLink" href="secret/second-wind/" title="✦" aria-label="a hidden room">✦</a></div>
+  </footer>
+</div>
+
+<script src="library.js"></script>
+<script src="rooms-meta.js"></script>
+<script>
+/* ================= LOBBY ================= */
+const $ = s => document.querySelector(s);
+const META = window.ROOMS_META || { ROOMS:{}, FAMILIES:{}, MOODS:[] };
+function lsGet(k, dflt){ try{ const v = localStorage.getItem(k); return v===null ? dflt : JSON.parse(v); }catch(e){ return dflt; } }
+/* migration: the old single saved session becomes Session 1 of the journal */
+(function(){
+  try{
+    if(localStorage.getItem('sensidose.journal')) return;
+    const j = { next:1, entries:[] };
+    const raw = localStorage.getItem('sensidose.session');
+    const s = raw ? JSON.parse(raw) : null;
+    if(s && s.roomKey){
+      const lib = (typeof LIBRARY!=='undefined' && Array.isArray(LIBRARY)) ? LIBRARY : [];
+      const n = lib.filter(t=> t && t.room===s.roomKey).length;
+      const frac = n<=1 ? .5 : (s.idx||0)/(n-1);
+      const stage = frac<.34 ? 'come-up' : (frac>.72 ? 'comedown' : 'peak');
+      j.entries.push({ n:1, roomKey:s.roomKey, trackKey:s.trackKey||s.roomKey, moodName:s.moodName||null, started:s.ts||Date.now(), updated:s.ts||Date.now(), dose:(s.dose===0||s.dose===1||s.dose===2)?s.dose:1, tracks:(s.idx||0)+1, hearts:0, minutes:0, stage:stage, idx:s.idx||0, trackId:s.trackId||null, pos:s.pos||0 });
+      j.next = 2;
+    }
+    localStorage.setItem('sensidose.journal', JSON.stringify(j));
+  }catch(e){}
+})();
+function poolCount(key){
+  const lib = (typeof LIBRARY!=='undefined' && Array.isArray(LIBRARY)) ? LIBRARY : [];
+  const blocked = (typeof BLOCKLIST!=='undefined' && Array.isArray(BLOCKLIST)) ? BLOCKLIST.map(b=> String(b).toLowerCase()) : [];
+  const ok = t => !blocked.includes(String(t.youtubeId).toLowerCase()) && !blocked.includes(String(t.title).toLowerCase());
+  const seen = new Set();
+  const add = k => lib.forEach(t=>{ if(t && t.room===k && ok(t)) seen.add(t.youtubeId); });
+  add(key);
+  const bm = (typeof BORROW!=='undefined' && BORROW) ? BORROW : {};
+  (bm[key]||[]).forEach(add);
+  return seen.size;
+}
+function buildLobby(){
+  const m = $('#moods');
+  META.MOODS.forEach(md=>{
+    const a = document.createElement('a');
+    a.className='mood'; a.href = 'mood/'+md.name+'/';
+    a.innerHTML = md.name + '<small>its own world · '+poolCount('mood/'+md.name)+' tracks in the pool</small>';
+    m.appendChild(a);
+  });
+  const host = $('#families');
+  Object.keys(META.FAMILIES).forEach(fk=>{
+    const fam = META.FAMILIES[fk];
+    const sec = document.createElement('section'); sec.className='fam';
+    let roomsHtml = '';
+    Object.keys(META.ROOMS).filter(k=> k.split('/')[0]===fk).forEach(k=>{
+      const r = META.ROOMS[k];
+      roomsHtml += '<a class="room" href="'+k+'/" style="--rAcc:'+r.pal[2]+'">'+
+        '<span class="rname">'+fam.emoji+' '+r.label+'</span>'+
+        '<span class="rdesc">'+r.desc+'</span>'+
+        '<span class="rcount">'+poolCount(k)+' TRACKS IN THE POOL</span></a>';
+    });
+    sec.innerHTML = '<h3>'+fam.emoji+' '+fam.name+'</h3><p class="famtag">'+fam.tag+'</p><div class="rooms">'+roomsHtml+'</div>';
+    host.appendChild(sec);
+  });
+}
+function roomPathFor(s){
+  if(!s || !s.roomKey) return null;
+  return s.moodName ? ('mood/'+s.moodName+'/') : (s.roomKey+'/');
+}
+function renderMemory(){
+  const s = lsGet('sensidose.session', null);
+  const path = roomPathFor(s);
+  if(s && s.trackId && path){
+    const label = s.moodName ? ('the '+s.moodName+' mood') : ((META.ROOMS[s.roomKey]||{}).label || s.roomKey);
+    $('#resumeText').textContent = 'Welcome back — you left '+label+' mid-trip. Your room kept the session warm.';
+    const link = $('#resumeLink'); link.href = path + '?resume=1';
+    $('#resumeCard').classList.add('on');
+  }
+  const stats = lsGet('sensidose.stats', { rooms:{} });
+  const favs = lsGet('sensidose.favs', []);
+  const keys = Object.keys(META.ROOMS);
+  const got = keys.filter(k=> (stats.rooms[k]||{}).visits>0);
+  const mins = Object.keys(stats.rooms||{}).reduce((a,k)=> a+((stats.rooms[k]||{}).minutes||0), 0);
+  $('#stashStats').textContent = 'About '+Math.round(mins)+' minutes in the rooms · '+favs.length+' favorite'+(favs.length===1?'':'s')+' saved · '+got.length+' of '+keys.length+' passport stamps.';
+  $('#passport').innerHTML = keys.map(k=>{
+    const r = META.ROOMS[k], fam = META.FAMILIES[k.split('/')[0]] || {emoji:'✦'};
+    const has = (stats.rooms[k]||{}).visits>0;
+    return '<span class="stamp'+(has?' got':'')+'" style="'+(has ? ('border-color:'+r.pal[2]+'; background:'+r.pal[1]) : '')+'">'+fam.emoji+' '+r.label+(has?' ✓':'')+'</span>';
+  }).join('');
+  renderJournal();
+}
+/* ---- session journal: every session remembered, latest on top ---- */
+const JOURNAL_DOSES = ['Microdose','Standard','Full Send'];
+function journalWhen(ts){
+  const d = new Date(ts);
+  return d.toLocaleDateString(undefined,{ weekday:'short', month:'short', day:'numeric' }) + ' · ' + d.toLocaleTimeString(undefined,{ hour:'numeric', minute:'2-digit' });
+}
+function renderJournal(){
+  const host = $('#journalList'); if(!host) return;
+  const j = lsGet('sensidose.journal', null);
+  const entries = (j && j.entries) || [];
+  if(!entries.length){ host.innerHTML = '<p class="jempty">No sessions yet — your journal starts with your first trip.</p>'; return; }
+  host.innerHTML = '';
+  entries.forEach(e=>{
+    const label = e.moodName ? ('the '+e.moodName+' mood') : (e.roomKey==='stash' ? 'your stash' : ((META.ROOMS[e.roomKey]||{}).label || e.roomKey));
+    const bits = [ e.tracks + ' track' + (e.tracks===1 ? '' : 's') ];
+    if(e.hearts) bits.push(e.hearts + ' ♥');
+    bits.push('reached the ' + e.stage);
+    bits.push(Math.round(e.minutes||0) + ' min');
+    bits.push(JOURNAL_DOSES[e.dose] || 'Standard');
+    const div = document.createElement('div'); div.className = 'jentry';
+    div.innerHTML = '<div class="jhead">Session '+e.n+' — '+label+'</div><div class="jmeta">'+journalWhen(e.started)+'<br>'+bits.join(' · ')+'</div>';
+    const row = document.createElement('div'); row.className = 'jrow';
+    const a = document.createElement('a'); a.className = 'cbtn';
+    a.href = roomPathFor(e) + '?resume=1&session=' + e.n;
+    a.textContent = '▶ Resume this session';
+    row.appendChild(a); div.appendChild(row); host.appendChild(div);
+  });
+}
+$('#forgetBtn').addEventListener('click', ()=>{
+  if(!confirm('Forget everything? This wipes your name, favorites, passport, skips, saved session and session journal on this device.')) return;
+  Object.keys(localStorage).filter(k=> k.indexOf('sensidose.')===0 || k==='sensidose-name').forEach(k=> localStorage.removeItem(k));
+  renderMemory();
+  $('#resumeCard').classList.remove('on');
+});
+buildLobby();
+renderMemory();
+
+/* ---- lobby smoke: one slow canvas, colors drifting between rooms ---- */
+(function(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('#bg'), x = c.getContext('2d');
+  let W=0, H=0;
+  const accents = Object.keys(META.ROOMS).map(k=> META.ROOMS[k].pal[2]);
+  function hexRgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+  const cols = accents.map(hexRgb);
+  function size(){ W = c.width = Math.floor(innerWidth*Math.min(devicePixelRatio||1,1.5)); H = c.height = Math.floor(innerHeight*Math.min(devicePixelRatio||1,1.5)); }
+  addEventListener('resize', size); size();
+  const blobs = [];
+  for(let i=0;i<22;i++) blobs.push({x:Math.random(), y:Math.random(), r:.2+Math.random()*.32, vy:.008+Math.random()*.02, ph:Math.random()*6.28, ci:i%Math.max(1,cols.length)});
+  function frame(ts){
+    const t = ts/1000;
+    x.fillStyle = 'rgba(5,8,15,.32)'; x.fillRect(0,0,W,H);
+    blobs.forEach(b=>{
+      b.y -= b.vy*0.016; if(b.y < -0.25){ b.y = 1.25; b.x = Math.random(); }
+      const bx = (b.x + Math.sin(t*0.11 + b.ph)*0.03)*W, by = b.y*H, r = b.r*H;
+      const col = cols[b.ci] || [124,92,255];
+      const g = x.createRadialGradient(bx,by,0,bx,by,r);
+      g.addColorStop(0, 'rgba('+col[0]+','+col[1]+','+col[2]+',.13)'); g.addColorStop(1, 'rgba('+col[0]+','+col[1]+','+col[2]+',0)');
+      x.fillStyle = g; x.beginPath(); x.arc(bx,by,r,0,6.29); x.fill();
+    });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
