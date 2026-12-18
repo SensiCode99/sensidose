@@ -130,6 +130,17 @@
   .cbtn:disabled{opacity:.45; cursor:default;}
   .switchrow{display:flex; align-items:center; gap:10px; color:var(--mut); font-size:.92rem;}
   .switchrow input{width:20px; height:20px; accent-color:var(--acc);}
+  /* ---------- Pulse screensaver: the UI sleeps, the visuals stay ---------- */
+  #app{transition:opacity .9s ease;}
+  body.saver #app{opacity:0; pointer-events:none;}
+  body.saver #sitter, body.saver #toasts{opacity:0; transition:opacity .9s ease;}
+  #saverName{
+    position:fixed; left:0; right:0; bottom:6vh; z-index:5; text-align:center;
+    color:var(--txt); opacity:0; pointer-events:none; transition:opacity 1.2s ease;
+    font-size:clamp(1rem, 2.6vw, 1.6rem); letter-spacing:.22em; font-weight:600;
+    text-shadow:0 2px 24px rgba(0,0,0,.8); text-transform:lowercase;
+  }
+  body.saver #saverName{opacity:.55;}
   /* ---------- party ---------- */
   #partyBar{display:none; margin-top:14px; border:1px dashed var(--acc); border-radius:14px; padding:12px 14px; background:rgba(0,0,0,.3);}
   #partyBar.on{display:block;}
@@ -259,6 +270,7 @@
       </div>
       <div class="btnrow">
         <button class="cbtn" id="fsBtn" type="button">⛶ Go full screen — commit to the trip</button>
+        <button class="cbtn" id="saverBtn" type="button" style="display:none">🌌 Screensaver — just the visuals</button>
         <button class="cbtn" id="breathBtn" type="button" style="display:none">🫧 Breathe with me</button>
         <div class="poison" role="group" aria-label="Pick your poison">
           <span class="poison-label">Pick your poison:</span>
@@ -310,6 +322,7 @@
   </footer>
 </div>
 
+<div id="saverName" aria-hidden="true"></div>
 <div id="sitter"><span class="who">trip sitter</span><span id="sitterText"></span></div>
 <div id="toasts" aria-live="polite"></div>
 
@@ -652,6 +665,7 @@ function markNow(){
   const t = currentTrack();
   document.querySelectorAll('#trackList li').forEach((li,i)=> li.classList.toggle('now', i===state.idx));
   if(t){
+    if(typeof saverNameUpdate==='function') saverNameUpdate();
     $('#nowPlaying').innerHTML = 'Now playing: <b>'+t.title+'</b> — '+t.artist;
     const phName = t.phase==='up'?'come-up':(t.phase==='peak'?'peak':'comedown');
     $('#phaseLine').textContent = 'Track '+(state.idx+1)+' of '+state.order.length+' · '+phName+' phase · dosage: '+DOSE_NAMES[state.dose];
@@ -826,6 +840,39 @@ function syncFsBtn(){
 }
 document.addEventListener('fullscreenchange', syncFsBtn);
 document.addEventListener('webkitfullscreenchange', syncFsBtn);
+
+/* ================= PULSE SCREENSAVER =================
+   One tap: the whole UI fades out and the living visuals own the
+   screen — the "leave it on the TV" mode. Only the track name ghosts
+   in at the bottom, refreshed on every track change. Any key or tap
+   brings the room back (and leaves fullscreen, if the saver took it).
+   Pulse rooms only, like everything in this pass. */
+let saverOn = false, saverAt = 0;
+function saverNameUpdate(){
+  const t = currentTrack();
+  $('#saverName').textContent = t ? (t.title + ' — ' + t.artist) : '';
+}
+function setSaver(on){
+  if(on === saverOn) return;
+  saverOn = on; saverAt = Date.now();
+  document.body.classList.toggle('saver', on);
+  if(on){
+    saverNameUpdate();
+    try{
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if(req && !document.fullscreenElement){ const p = req.call(el); if(p && typeof p.catch==='function') p.catch(()=>{}); }
+    }catch(e){}
+  } else {
+    try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(e){}
+  }
+}
+if(PULSE_ON){
+  $('#saverBtn').style.display = '';
+  $('#saverBtn').addEventListener('click', ()=> setSaver(true));
+  document.addEventListener('keydown', ()=>{ if(saverOn) setSaver(false); });
+  document.addEventListener('pointerdown', ()=>{ if(saverOn && Date.now()-saverAt > 700) setSaver(false); });
+}
 
 /* ================= TOASTS ================= */
 function toast(msg){
