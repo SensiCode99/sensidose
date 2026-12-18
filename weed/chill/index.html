@@ -120,6 +120,10 @@
   .dose label output{color:var(--acc); letter-spacing:.05em;}
   .dose input[type=range]{width:100%; margin:10px 0 2px; accent-color:var(--acc); height:34px;}
   .dose .dose-scale{display:flex; justify-content:space-between; color:var(--mut); font-size:.75rem;}
+  .volrow label{display:flex; justify-content:space-between; font-size:.85rem; letter-spacing:.14em; color:var(--mut); font-weight:700;}
+  .volrow label output{color:var(--acc); letter-spacing:.05em;}
+  .volrow input[type=range]{width:100%; margin:10px 0 2px; accent-color:var(--acc); height:34px;}
+  .volrow .vol-scale{display:flex; justify-content:space-between; color:var(--mut); font-size:.75rem;}
   .btnrow{display:flex; flex-wrap:wrap; gap:10px;}
   .cbtn{
     appearance:none; border:1px solid var(--line); background:#0d1420; color:var(--txt); cursor:pointer;
@@ -130,6 +134,17 @@
   .cbtn:disabled{opacity:.45; cursor:default;}
   .switchrow{display:flex; align-items:center; gap:10px; color:var(--mut); font-size:.92rem;}
   .switchrow input{width:20px; height:20px; accent-color:var(--acc);}
+  /* ---------- Pulse screensaver: the UI sleeps, the visuals stay ---------- */
+  #app{transition:opacity .9s ease;}
+  body.saver #app{opacity:0; pointer-events:none;}
+  body.saver #sitter, body.saver #toasts{opacity:0; transition:opacity .9s ease;}
+  #saverName{
+    position:fixed; left:0; right:0; bottom:6vh; z-index:5; text-align:center;
+    color:var(--txt); opacity:0; pointer-events:none; transition:opacity 1.2s ease;
+    font-size:clamp(1rem, 2.6vw, 1.6rem); letter-spacing:.22em; font-weight:600;
+    text-shadow:0 2px 24px rgba(0,0,0,.8); text-transform:lowercase;
+  }
+  body.saver #saverName{opacity:.55;}
   /* ---------- party ---------- */
   #partyBar{display:none; margin-top:14px; border:1px dashed var(--acc); border-radius:14px; padding:12px 14px; background:rgba(0,0,0,.3);}
   #partyBar.on{display:block;}
@@ -252,6 +267,11 @@
     <ol id="trackList"></ol>
 
     <div class="controls">
+      <div class="volrow" id="volRow" style="display:none">
+        <label for="volRange">VOLUME <output id="volOut">80</output></label>
+        <input type="range" id="volRange" min="0" max="100" step="1" value="80" aria-label="Volume — YouTube stage">
+        <div class="vol-scale"><span>applies to the YouTube stage</span><span>Spotify uses your device volume</span></div>
+      </div>
       <div class="dose">
         <label for="doseRange">DOSAGE <output id="doseOut">Standard</output></label>
         <input type="range" id="doseRange" min="0" max="2" step="1" value="1" aria-label="Dosage: microdose, standard, or full send">
@@ -259,6 +279,7 @@
       </div>
       <div class="btnrow">
         <button class="cbtn" id="fsBtn" type="button">⛶ Go full screen — commit to the trip</button>
+        <button class="cbtn" id="saverBtn" type="button" style="display:none">🌌 Screensaver — just the visuals</button>
         <button class="cbtn" id="breathBtn" type="button" style="display:none">🫧 Breathe with me</button>
         <div class="poison" role="group" aria-label="Pick your poison">
           <span class="poison-label">Pick your poison:</span>
@@ -310,6 +331,7 @@
   </footer>
 </div>
 
+<div id="saverName" aria-hidden="true"></div>
 <div id="sitter"><span class="who">trip sitter</span><span id="sitterText"></span></div>
 <div id="toasts" aria-live="polite"></div>
 
@@ -323,6 +345,15 @@
 <script src="../../library.js"></script>
 <script>window.PAGE = {"room":"weed/chill","trackKey":"weed/chill","path":"weed/chill/"};</script>
 <script>
+/* ================= PULSE V1 — shared globals =================
+   Declared here, in the page's first script, because the player,
+   visuals and stash scripts all read them (some at load time).
+   PULSE_ON comes from the page config: the generator sets pulse:true
+   for the prototype room only; everywhere else Pulse ships inert.
+   beatAnchor is the beat clock's live anchor — see the Pulse block
+   in the visuals script for how it is kept honest. */
+const PULSE_ON = !!((typeof window !== 'undefined') && window.PAGE && window.PAGE.pulse);
+const beatAnchor = { bpm:0, offset:0, pos:0, at:0 };
 /* ================= DATA =================
    Every video ID in library.js was verified by fetching its YouTube watch page
    and confirming the page title matches the track. */
@@ -366,7 +397,7 @@ function roomTracks(key){
     const frac = n<=1 ? .5 : i/(n-1);
     const phase = frac < .34 ? 'up' : (frac > .72 ? 'down' : 'peak');
     const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
-    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i };
+    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i, bpm:t.bpm || 0, beatOffset:(typeof t.beatOffset==='number' ? t.beatOffset : 0) };
   });
 }
 /* a track's identity across platforms: its YouTube ID, or sp:<spotifyId> */
@@ -499,7 +530,7 @@ window.onYouTubeIframeAPIReady = function(){
   ytPlayer = new YT.Player('ytPlayer', {
     playerVars:{ rel:0, playsinline:1, modestbranding:1 },
     events:{
-      onReady: ()=>{ ytReady=true; if(state.roomKey) loadPlaylistIntoPlayer(); },
+      onReady: ()=>{ ytReady=true; pulseVolApply(); if(state.roomKey) loadPlaylistIntoPlayer(); },
       onStateChange: onYtState
     }
   });
@@ -516,6 +547,7 @@ setTimeout(()=>{ if(!ytReady && !ytApiFailed){ ytApiFailed=true; if(state.roomKe
 let stageMode = 'youtube';
 function showSpotifyStage(t){
   stageMode = 'spotify';
+  pulseVolSync();
   $('#ytPlayer').style.display = 'none';
   $('#spWrap').style.display = 'block';
   const src = 'https://open.spotify.com/embed/track/' + t.spotify + '?utm_source=sensidose&theme=0';
@@ -525,6 +557,7 @@ function showSpotifyStage(t){
 }
 function showYouTubeStage(){
   stageMode = 'youtube';
+  pulseVolSync(); pulseVolApply();
   $('#spWrap').style.display = 'none';
   $('#ytPlayer').style.display = '';
 }
@@ -550,6 +583,7 @@ function jumpTo(i, opts){
     showSpotifyStage(t);
   }
   markNow();
+  pulseAnchorRefresh();
 }
 function loadPlaylistIntoPlayer(){
   if(!state.roomKey || !state.order.length) return;
@@ -636,11 +670,13 @@ function onYtState(e){
   }
   if(e.data===YT.PlayerState.PAUSED){ state.playing=false; $('#playBtn').textContent='▶ Play'; hostBroadcast('pause'); }
   if(e.data===YT.PlayerState.ENDED){ state.playing=false; $('#playBtn').textContent='▶ Play'; }
+  pulseAnchorRefresh();
 }
 function markNow(){
   const t = currentTrack();
   document.querySelectorAll('#trackList li').forEach((li,i)=> li.classList.toggle('now', i===state.idx));
   if(t){
+    if(typeof saverNameUpdate==='function') saverNameUpdate();
     $('#nowPlaying').innerHTML = 'Now playing: <b>'+t.title+'</b> — '+t.artist;
     const phName = t.phase==='up'?'come-up':(t.phase==='peak'?'peak':'comedown');
     $('#phaseLine').textContent = 'Track '+(state.idx+1)+' of '+state.order.length+' · '+phName+' phase · dosage: '+DOSE_NAMES[state.dose];
@@ -675,7 +711,29 @@ function renderTimeline(){
     tl.appendChild(seg);
   });
 }
+/* PULSE: keep the beat anchor honest. While a beat-mapped track plays
+   on the YouTube stage, re-base the anchor from the player's real
+   position — on this tick, on transport events and on track changes.
+   A seek needs no special case: the next refresh simply re-bases, and
+   the beat phase snaps to the new position. Spotify stage or an
+   unmapped track clears the anchor, and frame() falls back to the
+   room's own tempo (a room pulse, never claimed song sync). */
+function pulseAnchorRefresh(){
+  if(!PULSE_ON) return;
+  const trk = currentTrack();
+  if(trk && trk.bpm && stageMode==='youtube' && state.playing && ytReady && ytPlayer && ytPlayer.getCurrentTime){
+    try{
+      beatAnchor.bpm = trk.bpm;
+      beatAnchor.offset = trk.beatOffset || 0;
+      beatAnchor.pos = ytPlayer.getCurrentTime() || 0;
+      beatAnchor.at = performance.now();
+      return;
+    }catch(e){}
+  }
+  beatAnchor.bpm = 0;
+}
 setInterval(()=>{
+  pulseAnchorRefresh();
   if(!ytReady || !ytPlayer || state.idx<0) return;
   let cur=0, dur=0;
   try{ cur = ytPlayer.getCurrentTime()||0; dur = ytPlayer.getDuration()||0; }catch(e){ return; }
@@ -712,6 +770,26 @@ $('#playBtn').addEventListener('click', ()=>{
 });
 $('#prevBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx-1); });
 $('#nextBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx+1); });
+
+/* ================= PULSE VOLUME (YouTube stage) =================
+   The YouTube IFrame API exposes setVolume(); the Spotify embed
+   exposes no volume control at all — so the slider exists only on
+   the YouTube stage, hides on the Spotify stage, and says so right
+   under itself. Persisted per device. Pulse rooms only in V1. */
+const VOL_KEY = 'sensidose.volume';
+function pulseVolApply(){
+  if(ytReady && ytPlayer && ytPlayer.setVolume){
+    try{ ytPlayer.setVolume(lsGet(VOL_KEY, 80)); }catch(e){}
+  }
+}
+function pulseVolSync(){
+  const row = $('#volRow'); if(!row) return;
+  row.style.display = (PULSE_ON && stageMode==='youtube') ? '' : 'none';
+}
+/* the init for this lives in the STASH script below: lsGet/lsSet are
+   defined there, and this player script evaluates BEFORE that one —
+   touching lsGet at load time here would throw and take the whole
+   player script down with it. */
 
 /* ================= DOSAGE ================= */
 $('#doseRange').addEventListener('input', e=>{
@@ -794,6 +872,39 @@ function syncFsBtn(){
 document.addEventListener('fullscreenchange', syncFsBtn);
 document.addEventListener('webkitfullscreenchange', syncFsBtn);
 
+/* ================= PULSE SCREENSAVER =================
+   One tap: the whole UI fades out and the living visuals own the
+   screen — the "leave it on the TV" mode. Only the track name ghosts
+   in at the bottom, refreshed on every track change. Any key or tap
+   brings the room back (and leaves fullscreen, if the saver took it).
+   Pulse rooms only, like everything in this pass. */
+let saverOn = false, saverAt = 0;
+function saverNameUpdate(){
+  const t = currentTrack();
+  $('#saverName').textContent = t ? (t.title + ' — ' + t.artist) : '';
+}
+function setSaver(on){
+  if(on === saverOn) return;
+  saverOn = on; saverAt = Date.now();
+  document.body.classList.toggle('saver', on);
+  if(on){
+    saverNameUpdate();
+    try{
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if(req && !document.fullscreenElement){ const p = req.call(el); if(p && typeof p.catch==='function') p.catch(()=>{}); }
+    }catch(e){}
+  } else {
+    try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(e){}
+  }
+}
+if(PULSE_ON){
+  $('#saverBtn').style.display = '';
+  $('#saverBtn').addEventListener('click', ()=> setSaver(true));
+  document.addEventListener('keydown', ()=>{ if(saverOn) setSaver(false); });
+  document.addEventListener('pointerdown', ()=>{ if(saverOn && Date.now()-saverAt > 700) setSaver(false); });
+}
+
 /* ================= TOASTS ================= */
 function toast(msg){
   const box = $('#toasts');
@@ -852,29 +963,101 @@ function drawSmoke(t, dt){
   embers.forEach(e=>{
     e.y -= e.vy*dt*speedMul*visualIntensity; e.x += Math.sin(t*0.7+e.ph)*0.0004;
     if(e.y<0){ e.y=1; e.x=Math.random(); }
-    const fl = .55 + .45*Math.sin(t*3+e.ph*7);
-    bctx.fillStyle = rgba(palCur[3], .75*fl);
+    const fl = (.55 + .45*Math.sin(t*3+e.ph*7)) * (1 + pulseAmp*.5*pulseBeat);   /* Pulse: embers flare on the beat */
+    bctx.fillStyle = rgba(palCur[3], Math.min(1, .75*fl));
     bctx.beginPath(); bctx.arc(e.x*BW, e.y*BH, e.s*DPR*fl+0.6, 0, 6.29); bctx.fill();
   });
 }
 /* --- pulse (ecstasy) --- */
-function heartbeat(t){
-  const p = (t*1.15*speedMul) % 1;
+function beatEnv(p){
   return Math.max(Math.exp(-p*11), .55*Math.exp(-Math.abs(p-.22)*13));
+}
+function heartbeat(t){
+  return beatEnv((t*1.15*speedMul) % 1);
+}
+/* ================= PULSE — the real beat clock (V1) =================
+   Prototype: lives in the shared template but only SWITCHES ON where
+   the page config carries pulse:true (tonight: the dance room only).
+   Everywhere else pulseTick() reproduces the legacy fake heartbeat
+   exactly, so the other rooms do not change by a pixel.
+
+   How it works: a track may carry a beat map in library.js — bpm +
+   beatOffset (seconds to the first downbeat), present ONLY when the
+   tempo was verified against published data, never guessed. While a
+   mapped track plays on the YouTube stage, the player script keeps
+   beatAnchor fresh from getCurrentTime(); frame() interpolates the
+   position between those refreshes, so beat phase =
+   (position - offset) * bpm / 60 — seeking re-bases the anchor and
+   the beat snaps with it, pausing lets the beat settle to rest, and
+   resuming picks the beat back up mid-bar.
+
+   FALLBACK (honest, by design): no beat map, or the Spotify stage
+   (whose embed exposes no playback position at all) → the room's own
+   tempo, 69 BPM x room speed. That is a room pulse, NOT song sync,
+   and it never pretends otherwise.
+
+   Comfort: the envelope is a smooth pulse, not a strobe — even at
+   132 BPM it crests ~2.2 times a second, under photosensitivity
+   flash limits — and dosage still caps visualIntensity on top.
+   Reduced-motion never starts the frame loop at all. */
+/* PULSE_ON + beatAnchor are declared in the DATA script (the first
+   script on the page) because the player script runs before this
+   visuals script and reads them at load time. */
+let pulseBeat = 0;      /* the one beat signal (0..1) every mode reads */
+let pulseAmp = 0;       /* 1 = Pulse drives the modes · 0 = legacy feel */
+let pulseHueDeg = 0;    /* palette hue drift across a 4-bar phrase */
+let palShift = null;    /* hue-shifted palette copy for accent colors */
+function shiftHue(c, deg){
+  if(!deg) return c;
+  const r=c[0]/255, g=c[1]/255, b=c[2]/255;
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b), l=(mx+mn)/2;
+  if(mx===mn) return c;
+  const d=mx-mn, s= l>0.5 ? d/(2-mx-mn) : d/(mx+mn);
+  let h = mx===r ? ((g-b)/d + (g<b?6:0)) : (mx===g ? (b-r)/d+2 : (r-g)/d+4);
+  h = (h*60 + deg + 360) % 360;
+  const ch=(1-Math.abs(2*l-1))*s, x=ch*(1-Math.abs(((h/60)%2)-1)), m=l-ch/2;
+  let rgb;
+  if(h<60) rgb=[ch,x,0]; else if(h<120) rgb=[x,ch,0]; else if(h<180) rgb=[0,ch,x];
+  else if(h<240) rgb=[0,x,ch]; else if(h<300) rgb=[x,0,ch]; else rgb=[ch,0,x];
+  return [Math.round((rgb[0]+m)*255), Math.round((rgb[1]+m)*255), Math.round((rgb[2]+m)*255)];
+}
+function pulseTick(t, ts){
+  if(!PULSE_ON){ pulseBeat = heartbeat(t); pulseAmp = 0; palShift = palCur; return; }
+  pulseAmp = 1;
+  let phase = null;
+  if(beatAnchor.bpm > 0 && typeof state !== 'undefined' && state.playing){
+    const pos = beatAnchor.pos + (ts - beatAnchor.at)/1000;
+    phase = (pos - beatAnchor.offset) * beatAnchor.bpm / 60;
+  }
+  if(phase === null){
+    if(typeof state !== 'undefined' && state.playing){
+      phase = t * (69 * speedMul) / 60;   /* FALLBACK: room tempo, not the song */
+    } else {
+      pulseBeat *= 0.94;                  /* paused: the beat settles, no flashing */
+      palShift = palCur;
+      return;
+    }
+  }
+  pulseBeat = beatEnv(phase - Math.floor(phase));
+  /* color itself moves with the music: hue drifts across each 4-bar
+     phrase (16 beats) and swings back — a slow tide, not a strobe */
+  pulseHueDeg = Math.sin((phase / 16) * Math.PI * 2) * 14;
+  palShift = palCur.map(c => shiftHue(c, pulseHueDeg));
 }
 const sparks=[];
 for(let i=0;i<46;i++) sparks.push({x:Math.random(), y:Math.random(), s:.8+Math.random()*1.8, ph:Math.random()*6.28, sp:.5+Math.random()*1.5});
 function drawPulse(t){
-  const cx=BW/2, cy=BH*1.02, beat=heartbeat(t);
+  const acc = palShift || palCur;   /* Pulse: accents ride the phrase hue drift */
+  const cx=BW/2, cy=BH*1.02, beat=pulseBeat;
   const g=bctx.createRadialGradient(cx,cy,0,cx,cy,BH*.85);
-  g.addColorStop(0, rgba(palCur[2], .28+.4*beat*visualIntensity)); g.addColorStop(1, rgba(palCur[2],0));
+  g.addColorStop(0, rgba(acc[2], .28+.4*beat*visualIntensity)); g.addColorStop(1, rgba(acc[2],0));
   bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
   bctx.globalCompositeOperation='lighter';
   for(let i=0;i<7;i++){
     const a = -Math.PI/2 + (i-3)*0.32 + Math.sin(t*.23+i)*0.1;
     const len = BH*(0.75+0.25*beat);
     const grad=bctx.createLinearGradient(cx,cy, cx+Math.cos(a)*len, cy+Math.sin(a)*len);
-    const col = i%2? palCur[2] : palCur[3];
+    const col = i%2? acc[2] : acc[3];
     grad.addColorStop(0, rgba(col, .20+.25*beat)); grad.addColorStop(1, rgba(col,0));
     bctx.fillStyle=grad; bctx.beginPath();
     bctx.moveTo(cx,cy);
@@ -887,7 +1070,7 @@ function drawPulse(t){
     s.y -= 0.0006*s.sp*speedMul; if(s.y<0){ s.y=1; s.x=Math.random(); }
     const tw = Math.pow(Math.max(0, Math.sin(t*2.2*s.sp + s.ph)), 3);
     if(tw<.05) return;
-    bctx.fillStyle = rgba(palCur[3], .8*tw*Math.min(1,visualIntensity));
+    bctx.fillStyle = rgba(acc[3], .8*tw*Math.min(1,visualIntensity));
     bctx.beginPath(); bctx.arc(s.x*BW, s.y*BH, s.s*DPR, 0, 6.29); bctx.fill();
   });
   bctx.globalCompositeOperation='source-over';
@@ -903,7 +1086,7 @@ function drawKaleido(t){
     g.addColorStop(0, rgba(palCur[1+i]||palCur[2], .85)); g.addColorStop(1, rgba(palCur[1+i]||palCur[2],0));
     kx.fillStyle=g; kx.beginPath(); kx.arc(x,y,r,0,6.29); kx.fill();
   }
-  const cx=BW/2, cy=BH/2, R=Math.hypot(BW,BH)*.62, breathe=1+.07*Math.sin(t*.45*speedMul);
+  const cx=BW/2, cy=BH/2, R=Math.hypot(BW,BH)*.62, breathe=1+.07*Math.sin(t*.45*speedMul)+pulseAmp*.05*pulseBeat;   /* Pulse: the kaleido breathes on the beat */
   const seg=8, rot=t*.05*speedMul;
   for(let i=0;i<seg;i++){
     bctx.save(); bctx.translate(cx,cy); bctx.rotate(rot + i*Math.PI*2/seg);
@@ -936,7 +1119,7 @@ function drawWarp(t, dt){
   bctx.lineWidth = 1.4*DPR;
   stars.forEach(s=>{
     const prev = s.d;
-    s.d += base*dt*s.s*(0.25+s.d*1.6);
+    s.d += base*dt*s.s*(0.25+s.d*1.6)*(1+pulseAmp*.7*pulseBeat);   /* Pulse: stars surge on the downbeat */
     if(s.d>1){ s.d=0.02; s.a=Math.random()*6.28; return; }
     const x1=cx+Math.cos(s.a)*prev*maxR, y1=cy+Math.sin(s.a)*prev*maxR;
     const x2=cx+Math.cos(s.a)*s.d*maxR, y2=cy+Math.sin(s.a)*s.d*maxR;
@@ -944,7 +1127,7 @@ function drawWarp(t, dt){
     bctx.beginPath(); bctx.moveTo(x1,y1); bctx.lineTo(x2,y2); bctx.stroke();
   });
   const g=bctx.createRadialGradient(cx,cy,0,cx,cy,maxR*.5);
-  g.addColorStop(0, rgba(palCur[3], .10)); g.addColorStop(1, rgba(palCur[3],0));
+  g.addColorStop(0, rgba(palCur[3], .10+pulseAmp*.12*pulseBeat)); g.addColorStop(1, rgba(palCur[3],0));
   bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
   /* occasional bright comet streaking out from the center */
   if(!comet.on && t > comet.next){ comet.on=true; comet.a=Math.random()*6.28; comet.d=0; }
@@ -968,7 +1151,7 @@ function drawHarmony(t){
   const cx=BW/2, cy=BH*0.66;
   for(let i=0;i<5;i++){
     const r = ((t*34*speedMul*visualIntensity + i*115) % 575);
-    const a = Math.max(0, (1 - r/575)) * 0.34;
+    const a = Math.max(0, (1 - r/575)) * 0.34 * (1+pulseAmp*.5*pulseBeat);   /* Pulse: rings glow on the beat */
     bctx.strokeStyle = 'hsla('+((i*58 + t*7) % 360)+',85%,68%,'+a+')';
     bctx.lineWidth = 2.2*DPR;
     bctx.beginPath(); bctx.arc(cx, cy, r, 0, 6.29); bctx.stroke();
@@ -995,9 +1178,9 @@ function drawTides(t){
   for(let i=0;i<3;i++){
     const x=(0.5+0.42*Math.sin(t*.07*speedMul+i*2.2))*BW;
     const y=(0.45+0.3*Math.cos(t*.055*speedMul+i*1.6))*BH;
-    const r=BH*(0.55+0.1*Math.sin(t*.1+i));
+    const r=BH*(0.55+0.1*Math.sin(t*.1+i)+pulseAmp*.06*pulseBeat);   /* Pulse: tides swell on the beat */
     const g=bctx.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0, rgba(palCur[1+i], .20*visualIntensity+.04)); g.addColorStop(1, rgba(palCur[1+i],0));
+    g.addColorStop(0, rgba(palCur[1+i], (.20*visualIntensity+.04)*(1+pulseAmp*.35*pulseBeat))); g.addColorStop(1, rgba(palCur[1+i],0));
     bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
   }
   bctx.globalCompositeOperation='source-over';
@@ -1007,7 +1190,7 @@ let lastTs=0;
 function frame(ts){
   const t = ts/1000;
   const dt = Math.min(0.05, lastTs? (ts-lastTs)/1000 : 0.016); lastTs=ts;
-  lerpPal(); modeFade = Math.min(1, modeFade + dt/1.4);
+  lerpPal(); pulseTick(t, ts); modeFade = Math.min(1, modeFade + dt/1.4);
   bctx.globalCompositeOperation='source-over';
   bctx.globalAlpha = 1;
   bctx.fillStyle = rgba(palCur[0], .30);           /* trails + crossfade */
@@ -1047,6 +1230,19 @@ if(reducedMotion){
 const LS_KEYS = { name:'sensidose.name', dose:'sensidose.dose', session:'sensidose.session', stats:'sensidose.stats', favs:'sensidose.favs', skips:'sensidose.skips', history:'sensidose.history', journal:'sensidose.journal' };
 function lsGet(k, dflt){ try{ const v = localStorage.getItem(k); return v===null ? dflt : JSON.parse(v); }catch(e){ return dflt; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+/* ---- Pulse volume init (functions live in the player script) ---- */
+if(PULSE_ON){
+  const vr = $('#volRange');
+  vr.value = lsGet(VOL_KEY, 80);
+  $('#volOut').textContent = vr.value;
+  vr.addEventListener('input', ()=>{
+    $('#volOut').textContent = vr.value;
+    lsSet(VOL_KEY, parseInt(vr.value, 10));
+    if(ytReady && ytPlayer && ytPlayer.setVolume){ try{ ytPlayer.setVolume(parseInt(vr.value, 10)); }catch(e){} }
+  });
+  pulseVolSync();
+}
 
 let stashStats   = lsGet(LS_KEYS.stats,   { rooms:{}, lastRoom:null });
 let stashFavs    = lsGet(LS_KEYS.favs,    []);
