@@ -120,6 +120,10 @@
   .dose label output{color:var(--acc); letter-spacing:.05em;}
   .dose input[type=range]{width:100%; margin:10px 0 2px; accent-color:var(--acc); height:34px;}
   .dose .dose-scale{display:flex; justify-content:space-between; color:var(--mut); font-size:.75rem;}
+  .volrow label{display:flex; justify-content:space-between; font-size:.85rem; letter-spacing:.14em; color:var(--mut); font-weight:700;}
+  .volrow label output{color:var(--acc); letter-spacing:.05em;}
+  .volrow input[type=range]{width:100%; margin:10px 0 2px; accent-color:var(--acc); height:34px;}
+  .volrow .vol-scale{display:flex; justify-content:space-between; color:var(--mut); font-size:.75rem;}
   .btnrow{display:flex; flex-wrap:wrap; gap:10px;}
   .cbtn{
     appearance:none; border:1px solid var(--line); background:#0d1420; color:var(--txt); cursor:pointer;
@@ -263,6 +267,11 @@
     <ol id="trackList"></ol>
 
     <div class="controls">
+      <div class="volrow" id="volRow" style="display:none">
+        <label for="volRange">VOLUME <output id="volOut">80</output></label>
+        <input type="range" id="volRange" min="0" max="100" step="1" value="80" aria-label="Volume — YouTube stage">
+        <div class="vol-scale"><span>applies to the YouTube stage</span><span>Spotify uses your device volume</span></div>
+      </div>
       <div class="dose">
         <label for="doseRange">DOSAGE <output id="doseOut">Standard</output></label>
         <input type="range" id="doseRange" min="0" max="2" step="1" value="1" aria-label="Dosage: microdose, standard, or full send">
@@ -521,7 +530,7 @@ window.onYouTubeIframeAPIReady = function(){
   ytPlayer = new YT.Player('ytPlayer', {
     playerVars:{ rel:0, playsinline:1, modestbranding:1 },
     events:{
-      onReady: ()=>{ ytReady=true; if(state.roomKey) loadPlaylistIntoPlayer(); },
+      onReady: ()=>{ ytReady=true; pulseVolApply(); if(state.roomKey) loadPlaylistIntoPlayer(); },
       onStateChange: onYtState
     }
   });
@@ -538,6 +547,7 @@ setTimeout(()=>{ if(!ytReady && !ytApiFailed){ ytApiFailed=true; if(state.roomKe
 let stageMode = 'youtube';
 function showSpotifyStage(t){
   stageMode = 'spotify';
+  pulseVolSync();
   $('#ytPlayer').style.display = 'none';
   $('#spWrap').style.display = 'block';
   const src = 'https://open.spotify.com/embed/track/' + t.spotify + '?utm_source=sensidose&theme=0';
@@ -547,6 +557,7 @@ function showSpotifyStage(t){
 }
 function showYouTubeStage(){
   stageMode = 'youtube';
+  pulseVolSync(); pulseVolApply();
   $('#spWrap').style.display = 'none';
   $('#ytPlayer').style.display = '';
 }
@@ -759,6 +770,26 @@ $('#playBtn').addEventListener('click', ()=>{
 });
 $('#prevBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx-1); });
 $('#nextBtn').addEventListener('click', ()=>{ if(state.party.mode!=='guest') playCurrent(state.idx+1); });
+
+/* ================= PULSE VOLUME (YouTube stage) =================
+   The YouTube IFrame API exposes setVolume(); the Spotify embed
+   exposes no volume control at all — so the slider exists only on
+   the YouTube stage, hides on the Spotify stage, and says so right
+   under itself. Persisted per device. Pulse rooms only in V1. */
+const VOL_KEY = 'sensidose.volume';
+function pulseVolApply(){
+  if(ytReady && ytPlayer && ytPlayer.setVolume){
+    try{ ytPlayer.setVolume(lsGet(VOL_KEY, 80)); }catch(e){}
+  }
+}
+function pulseVolSync(){
+  const row = $('#volRow'); if(!row) return;
+  row.style.display = (PULSE_ON && stageMode==='youtube') ? '' : 'none';
+}
+/* the init for this lives in the STASH script below: lsGet/lsSet are
+   defined there, and this player script evaluates BEFORE that one —
+   touching lsGet at load time here would throw and take the whole
+   player script down with it. */
 
 /* ================= DOSAGE ================= */
 $('#doseRange').addEventListener('input', e=>{
@@ -1200,6 +1231,18 @@ const LS_KEYS = { name:'sensidose.name', dose:'sensidose.dose', session:'sensido
 function lsGet(k, dflt){ try{ const v = localStorage.getItem(k); return v===null ? dflt : JSON.parse(v); }catch(e){ return dflt; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 
+/* ---- Pulse volume init (functions live in the player script) ---- */
+if(PULSE_ON){
+  const vr = $('#volRange');
+  vr.value = lsGet(VOL_KEY, 80);
+  $('#volOut').textContent = vr.value;
+  vr.addEventListener('input', ()=>{
+    $('#volOut').textContent = vr.value;
+    lsSet(VOL_KEY, parseInt(vr.value, 10));
+    if(ytReady && ytPlayer && ytPlayer.setVolume){ try{ ytPlayer.setVolume(parseInt(vr.value, 10)); }catch(e){} }
+  });
+  pulseVolSync();
+}
 
 let stashStats   = lsGet(LS_KEYS.stats,   { rooms:{}, lastRoom:null });
 let stashFavs    = lsGet(LS_KEYS.favs,    []);
