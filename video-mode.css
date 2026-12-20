@@ -1,0 +1,46 @@
+/* ================= VIDEO MODE — shared room-player styles =================
+   Loaded by every catalog room page. Every rule is scoped to the
+   .vm-stage element or the body.vm-on state, so a room with Video
+   Mode off renders exactly as it always has. The stage sits above
+   the room's generative background canvas (z 0) and below the
+   floating figures (z 3), the app column (z 10) and the
+   vignette/grain (z 40+), so the room's own atmosphere stays on top
+   of the video, not under it. */
+
+#videoModeBtn.vm-unavail{opacity:.45;}
+
+.vm-stage{
+  position:fixed; inset:0; z-index:1;
+  background:#05080f; overflow:hidden;
+}
+/* the room's own player wrap, restaged full-bleed: the iframe is
+   sized to cover the viewport like a video backdrop (100vw by
+   56.25vw, never smaller than the screen on either axis) and
+   centered on the overflow */
+.vm-stage #ytWrap{
+  position:absolute; inset:0; width:100%; height:100%;
+  aspect-ratio:auto; border:0; border-radius:0;
+  background:#000; opacity:.52; z-index:0; overflow:hidden;
+}
+.vm-stage #ytWrap iframe,
+.vm-stage #ytPlayer{
+  position:absolute; top:50%; left:50%; right:auto; bottom:auto;
+  width:100vw; height:56.25vw; min-width:177.78vh; min-height:100vh;
+  transform:translate(-50%,-50%);
+}
+/* the Start overlay belongs to the panel layout; in Video Mode the
+   session is already underway, so it never covers the room */
+.vm-stage #bigPlay{display:none;}
+.vm-shade{
+  position:absolute; inset:0; z-index:1; pointer-events:none;
+  background:linear-gradient(180deg,
+    rgba(4,6,12,.58) 0%, rgba(4,6,12,.34) 38%,
+    rgba(4,6,12,.42) 62%, rgba(4,6,12,.74) 100%);
+}
+.vm-canvas{
+  position:absolute; inset:0; z-index:2;
+  width:100%; height:100%; display:block; pointer-events:none;
+}
+@media (max-width:640px){
+  .vm-stage #ytWrap{opacity:.45;}
+}
