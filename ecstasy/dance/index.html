@@ -151,6 +151,18 @@
     text-shadow:0 2px 24px rgba(0,0,0,.8); text-transform:lowercase;
   }
   body.saver #saverName{opacity:.55;}
+  /* ---------- Resynthesis forms: the saver's morphing layer ---------- */
+  #saverForms{
+    position:fixed; inset:0; width:100%; height:100%; z-index:4; display:block;
+    pointer-events:none; opacity:0; transition:opacity 1.4s ease;
+  }
+  body.saver #saverForms{opacity:1;}
+  #saverMode{
+    position:fixed; left:0; right:0; bottom:3.4vh; z-index:5; text-align:center;
+    color:var(--mut); opacity:0; pointer-events:none; transition:opacity 1.2s ease;
+    font-size:.72rem; letter-spacing:.3em; font-weight:600; text-transform:lowercase;
+  }
+  body.saver #saverMode{opacity:.6;}
   /* ---------- The Ride (Pulse V2): a beat-clock overlay ---------- */
   #ride{position:fixed; inset:0; z-index:4; display:none; pointer-events:none; transition:opacity .9s ease;}
   #ride.on{display:block;}
@@ -364,6 +376,8 @@
   <div class="ridePad" id="ridePadR" role="button" aria-label="Steer right">▶</div>
 </div>
 <div id="saverName" aria-hidden="true"></div>
+<canvas id="saverForms" aria-hidden="true"></canvas>
+<div id="saverMode" aria-hidden="true"></div>
 <div id="sitter"><span class="who">trip sitter</span><span id="sitterText"></span></div>
 <div id="toasts" aria-live="polite"></div>
 
@@ -972,6 +986,7 @@ function sizeCanvas(){
   DPR = Math.min(window.devicePixelRatio||1, 1.5);
   BW = bgC.width = Math.floor(innerWidth*DPR); BH = bgC.height = Math.floor(innerHeight*DPR);
   const nc = document.getElementById('npc'); nc.width=BW; nc.height=BH;
+  const sf = document.getElementById('saverForms'); if(sf){ sf.width=BW; sf.height=BH; }
 }
 addEventListener('resize', sizeCanvas); sizeCanvas();
 
@@ -1236,6 +1251,241 @@ function drawTides(t){
   bctx.globalCompositeOperation='source-over';
 }
 
+/* ================= PULSE SCREENSAVER — RESYNTHESIS FORMS =================
+   The saver's own visual layer: a point cloud that slowly morphs
+   between two forms — a shell and a ring — while wireframe shapes
+   breathe around it and thin ribbons drift behind, all of it an
+   original generative composition in the spirit of abstract
+   beat-reactive concert visuals. It extends the Pulse screensaver
+   above (the UI still fades, the track name still ghosts in); it
+   does not replace the room's living background, which keeps
+   running underneath.
+
+   It binds to the same Pulse clock interface the Ride uses —
+   beatPhase / beatPhaseMapped, republished by pulseTick every
+   frame — and borrows the Ride forms layer's discipline: every
+   point, form and ribbon derives from the track key by hash, the
+   sampler is a pure function of (track, phase), and an adaptive
+   quality step (frame-time EMA) sheds point density first and
+   only point density. Pause freezes the clock, so the forms hold
+   their pose with the music; a track change rebuilds the sky from
+   the new track's key.
+
+   SYNC HONESTY — the Pulse rule, unchanged. A beat-MAPPED track
+   drives the layer at full drama. Anything else — an unmapped
+   track on the room-tempo fallback, the Spotify stage — gets the
+   same layer at the estimated cap (0.45, the Ride's estimated
+   number), and the saver's caption says "estimated tempo — not
+   beat-mapped" for as long as that is true.
+
+   The palette is the house palette: palShift, the phrase-hue-drifted
+   copy pulseTick maintains, so the forms evolve through the track
+   with the room. Bloom is a soft halo that swells on peak-phase
+   energy and stays far under photosensitivity flash limits — the
+   fastest thing here is the beat envelope itself, the same smooth
+   pulse the rest of Pulse already lives by.
+
+   Reduced motion: the frame loop never runs, so this layer never
+   animates — saverFormsStill() paints exactly one frozen frame
+   when the saver is entered by hand. Audio is untouched: the room
+   player keeps playing; the layer only ever reads the clock. */
+const SAVER_CLOUD = 220, SAVER_MORPHS = 4, SAVER_RIBBONS = 3;
+function saverHash(s){ let h = 2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
+function saverTierBase(phaseName){
+  if(phaseName === 'peak') return 1;
+  if(phaseName === 'up') return 0.55;
+  if(phaseName === 'down') return 0.34;
+  return 0.2;   /* calm */
+}
+function saverFormsBuild(trk){
+  if(!trk) return null;
+  const key = trackKeyOf(trk);
+  const fr = n => (saverHash(key + '#saver' + n) % 10000) / 10000;   /* deterministic 0..1 stream */
+  const cloud = [];
+  for(let i=0;i<SAVER_CLOUD;i++){
+    /* two homes per point — a shell and a ring — the morph drifts between them */
+    const u = (i + 0.5) / SAVER_CLOUD, v = fr(i*3+1);
+    const th = 2.399963 * i;                       /* golden-angle spiral: even shell coverage */
+    const y = 1 - 2*u, rr = Math.sqrt(Math.max(0, 1 - y*y));
+    const ra = fr(i*3+2) * 6.283, rrad = 0.72 + fr(i*3+3) * 0.3;
+    cloud.push({
+      shell: { x: Math.cos(th)*rr, y: y, z: Math.sin(th)*rr },
+      ring:  { x: Math.cos(ra)*rrad, y: (v-0.5)*0.14, z: Math.sin(ra)*rrad },
+      size: 0.6 + fr(i*3+4) * 1.3,
+      tw: fr(i*3+5) * 6.283
+    });
+  }
+  const morphs = [];
+  const spots = [[-0.55,0.34],[0.58,0.30],[-0.30,0.64],[0.34,0.68]];
+  for(let i=0;i<SAVER_MORPHS;i++){
+    morphs.push({
+      ax: spots[i][0], ay: spots[i][1],
+      verts: 5 + (i % 3), harm: 2 + (i % 2),
+      r: 0.10 + fr(300+i) * 0.07,                  /* radius, in screen-height units */
+      rot: fr(320+i) * 6.283, spin: (fr(340+i) - 0.5) * 0.008,
+      morph: 0.25 + fr(360+i) * 0.4,               /* vertex wobble cycles per beat — slow */
+      seed: fr(380+i) * 6.283
+    });
+  }
+  const ribbons = [];
+  for(let i=0;i<SAVER_RIBBONS;i++) ribbons.push({ y: 0.24 + i*0.24, seed: fr(400+i)*6.283, amp: 0.05 + fr(420+i)*0.05 });
+  return {
+    key: key,
+    phaseName: trk.phase || '', energy: Math.max(1, Math.min(3, trk.energy || 1)),
+    cloud: cloud, morphs: morphs, ribbons: ribbons,
+    quality: 1, ema: 16.7, slow: 0, fast: 0,      /* adaptive-quality state (display only) */
+    lastPhase: null
+  };
+}
+/* the pure sampler: the whole layer's state at a beat position.
+   mapped=false applies the estimated cap — the same 0.45 the Ride's
+   estimated mode runs at. q only trims counts, never positions, so
+   a quality step never makes the forms jump. */
+function saverFormsSample(forms, phase, mapped){
+  if(!forms || phase === null || phase === undefined) return null;
+  const beatFrac = phase - Math.floor(phase);
+  const env = beatEnv(beatFrac);
+  const cap = mapped ? 1 : 0.45;
+  const eScale = 0.75 + 0.2 * (forms.energy - 1);
+  const intensity = Math.min(cap, saverTierBase(forms.phaseName) * eScale) * (0.55 + 0.45 * env);
+  const bloom = intensity * env * (forms.phaseName === 'peak' ? 1 : 0.35);
+  const morphU = 0.5 + 0.5 * Math.sin(phase * 6.283 / 32);   /* one full morph per 32 beats */
+  const rot = phase * 0.02 * 6.283;                          /* one slow turn per 50 beats */
+  const breathe = 0.82 + 0.18 * env + 0.12 * bloom;
+  const q = Math.max(0, Math.min(1, forms.quality));
+  const nC = Math.floor(forms.cloud.length * q);
+  const nM = q <= 0 ? 0 : Math.max(1, Math.floor(forms.morphs.length * q));
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  const points = [];
+  for(let i=0;i<nC;i++){
+    const p = forms.cloud[i];
+    let x = p.shell.x + (p.ring.x - p.shell.x) * morphU;
+    let y = p.shell.y + (p.ring.y - p.shell.y) * morphU;
+    let z = p.shell.z + (p.ring.z - p.shell.z) * morphU;
+    const wob = 1 + 0.06 * Math.sin(phase * 0.5 * 6.283 + p.tw);
+    x *= wob; y *= wob; z *= wob;
+    const rx = x * cr - z * sr, rz = x * sr + z * cr;
+    const persp = 1 / (1 + rz * 0.28);
+    points.push({
+      x: rx * breathe * persp, y: y * breathe * persp * 0.82,
+      s: p.size * (0.7 + 0.6 * persp) * (0.8 + 0.4 * env),
+      a: (0.08 + 0.5 * intensity) * (0.35 + 0.65 * persp)
+    });
+  }
+  const morphs = [];
+  for(let i=0;i<nM;i++){
+    const f = forms.morphs[i];
+    const r = f.r * (0.8 + 0.4 * intensity * env + 0.3 * bloom);
+    const verts = [];
+    for(let v=0; v<f.verts; v++){
+      const ang = f.rot + phase * f.spin * 6.283 + v * 6.283 / f.verts;
+      const w = 1 + 0.3 * Math.sin(phase * f.morph * 6.283 + f.seed + v * f.harm * 2.094);
+      verts.push({ dx: Math.cos(ang) * r * w, dy: Math.sin(ang) * r * w * 0.82 });
+    }
+    morphs.push({ x: f.ax, y: f.ay, verts: verts, a: 0.08 + 0.26 * intensity + 0.14 * bloom });
+  }
+  const ribbons = [];
+  if(q > 0) for(let i=0;i<forms.ribbons.length;i++){
+    const rb = forms.ribbons[i];
+    const pts = [];
+    for(let j=0;j<=16;j++){
+      const u = j/16;
+      pts.push({ x: -1 + u*2, y: rb.y + Math.sin(u*5.0 - phase*0.9 + rb.seed) * rb.amp * (0.4 + intensity) });
+    }
+    ribbons.push({ pts: pts, a: 0.05 + 0.16 * intensity });
+  }
+  return { intensity: intensity, bloom: bloom, morphU: morphU, env: env, cap: cap, quality: q,
+           counts: { cloud: points.length, morphs: morphs.length, ribbons: ribbons.length },
+           points: points, morphs: morphs, ribbons: ribbons };
+}
+/* adaptive quality: the Ride forms step, kept note for note —
+   sustained slow frames shed density (0.6, then 0.35, then off)
+   and a long fast stretch earns it back. Counts only. */
+function saverFormsNoteFrame(forms, dtMs){
+  if(!forms || !(dtMs > 0) || dtMs > 250) return forms ? forms.quality : 0;
+  forms.ema = forms.ema * 0.9 + Math.min(dtMs, 50) * 0.1;
+  if(forms.ema > 24){
+    forms.fast = 0;
+    if(++forms.slow >= 30){
+      forms.slow = 0;
+      forms.quality = forms.quality > 0.99 ? 0.6 : (forms.quality > 0.55 ? 0.35 : 0);
+    }
+  } else if(forms.ema < 15){
+    forms.slow = 0;
+    if(++forms.fast >= 300){
+      forms.fast = 0;
+      forms.quality = forms.quality <= 0 ? 0.35 : (forms.quality < 0.55 ? 0.6 : 1);
+    }
+  } else forms.fast = 0;
+  return forms.quality;
+}
+/* the paint: ribbons behind, wireframes around, the cloud in front,
+   and a bloom halo that swells on peak energy */
+function saverPaintForms(g, st){
+  const acc = palShift || palCur;   /* the house palette, phrase-drifted by the clock */
+  const cx = BW/2, cy = BH*0.44, R = BH*0.36;
+  g.clearRect(0, 0, BW, BH);
+  g.globalCompositeOperation = 'lighter';
+  st.ribbons.forEach(rb=>{
+    g.strokeStyle = rgba(acc[1], rb.a);
+    g.lineWidth = Math.max(1, BH * 0.0018);
+    g.beginPath();
+    rb.pts.forEach((p, j)=>{
+      const x = cx + p.x * BW * 0.5, y = p.y * BH;
+      if(j) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.stroke();
+  });
+  st.morphs.forEach(m=>{
+    const mx = cx + m.x * BW * 0.5, my = m.y * BH;
+    g.strokeStyle = rgba(acc[2], m.a);
+    g.lineWidth = Math.max(1, BH * 0.0016);
+    g.beginPath();
+    m.verts.forEach((v, i)=>{
+      const x = mx + v.dx * BH, y = my + v.dy * BH;
+      if(i) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.closePath(); g.stroke();
+  });
+  st.points.forEach(p=>{
+    g.fillStyle = rgba(acc[3], p.a);
+    g.beginPath(); g.arc(cx + p.x * R, cy + p.y * R, Math.max(0.6, p.s * DPR * 1.4), 0, 6.29); g.fill();
+  });
+  if(st.bloom > 0.03){
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 1.5);
+    gr.addColorStop(0, rgba(acc[2], 0.10 * st.bloom)); gr.addColorStop(1, rgba(acc[2], 0));
+    g.fillStyle = gr; g.fillRect(0, 0, BW, BH);
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+let saverForms = null;
+function saverDrawForms(t, dt){
+  if(typeof saverOn === 'undefined' || !saverOn) return;
+  const cv = document.getElementById('saverForms');
+  if(!cv) return;
+  const trk = (typeof currentTrack === 'function') ? currentTrack() : null;
+  if(!trk){ saverForms = null; return; }
+  const key = trackKeyOf(trk);
+  if(!saverForms || saverForms.key !== key) saverForms = saverFormsBuild(trk);
+  if(!saverForms) return;
+  if(beatPhase !== null && beatPhase !== undefined) saverForms.lastPhase = beatPhase;
+  if(saverForms.lastPhase === null) return;      /* no clock yet: hold still */
+  saverFormsNoteFrame(saverForms, dt * 1000);
+  const st = saverFormsSample(saverForms, saverForms.lastPhase, beatPhaseMapped);
+  if(st) saverPaintForms(cv.getContext('2d'), st);
+}
+/* reduced motion: one frozen frame, painted once on manual entry —
+   a held pose at a round beat, never an animation */
+function saverFormsStill(){
+  const cv = document.getElementById('saverForms');
+  if(!cv) return;
+  const trk = (typeof currentTrack === 'function') ? currentTrack() : null;
+  const forms = saverFormsBuild(trk);
+  if(!forms) return;
+  const st = saverFormsSample(forms, 8, true);
+  if(st) saverPaintForms(cv.getContext('2d'), st);
+}
+
 let lastTs=0;
 function frame(ts){
   const t = ts/1000;
@@ -1254,6 +1504,7 @@ function frame(ts){
   else if(visMode==='harmony') drawHarmony(t);
   bctx.globalAlpha = 1;
   if(typeof drawNPCs==='function') drawNPCs(t);
+  saverDrawForms(t, dt);
   requestAnimationFrame(frame);
 }
 if(reducedMotion){
