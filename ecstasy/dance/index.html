@@ -928,11 +928,30 @@ document.addEventListener('webkitfullscreenchange', syncFsBtn);
    screen — the "leave it on the TV" mode. Only the track name ghosts
    in at the bottom, refreshed on every track change. Any key or tap
    brings the room back (and leaves fullscreen, if the saver took it).
-   Pulse rooms only, like everything in this pass. */
+   Pulse rooms only, like everything in this pass.
+
+   The Resynthesis pass extends it two ways. While a track plays,
+   a full minute without a touch, key or scroll lets the saver
+   start itself — the same fade, the same instant exit on input.
+   And the visuals gain their own layer: the morphing forms drawn
+   by the visuals script (PULSE SCREENSAVER — RESYNTHESIS FORMS)
+   over the room's living background. The honesty rule rides
+   along: while the live clock is not a verified beat map, a small
+   line under the track name says "estimated tempo — not
+   beat-mapped", in the same words the Ride uses. Reduced motion
+   never auto-engages; entered by hand, the forms hold one still
+   frame instead of animating. */
 let saverOn = false, saverAt = 0;
 function saverNameUpdate(){
   const t = currentTrack();
   $('#saverName').textContent = t ? (t.title + ' — ' + t.artist) : '';
+  saverModeUpdate();
+}
+function saverModeUpdate(){
+  const el = $('#saverMode');
+  if(!el) return;
+  const mapped = (typeof beatPhaseMapped !== 'undefined') && beatPhaseMapped;
+  el.textContent = (saverOn && state.playing && !mapped) ? 'estimated tempo — not beat-mapped' : '';
 }
 function setSaver(on){
   if(on === saverOn) return;
@@ -940,6 +959,7 @@ function setSaver(on){
   document.body.classList.toggle('saver', on);
   if(on){
     saverNameUpdate();
+    if(reducedMotion && typeof saverFormsStill === 'function') saverFormsStill();
     try{
       const el = document.documentElement;
       const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
@@ -949,11 +969,19 @@ function setSaver(on){
     try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(e){}
   }
 }
+const SAVER_IDLE_MS = 60000;
+let saverLastActivity = Date.now();
 if(PULSE_ON){
   $('#saverBtn').style.display = '';
   $('#saverBtn').addEventListener('click', ()=> setSaver(true));
   document.addEventListener('keydown', ()=>{ if(saverOn) setSaver(false); });
   document.addEventListener('pointerdown', ()=>{ if(saverOn && Date.now()-saverAt > 700) setSaver(false); });
+  ['pointerdown','keydown','wheel','touchstart'].forEach(ev=> document.addEventListener(ev, ()=>{ saverLastActivity = Date.now(); }, {passive:true}));
+  setInterval(()=>{
+    if(saverOn){ saverModeUpdate(); return; }
+    if(reducedMotion) return;                    /* reduced motion: the saver never starts itself */
+    if(state.playing && Date.now() - saverLastActivity >= SAVER_IDLE_MS) setSaver(true);
+  }, 5000);
 }
 
 /* ================= TOASTS ================= */
