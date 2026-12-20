@@ -2071,7 +2071,7 @@ const LIBRARY = [
   { room: "ecstasy/rolling-balls", title: "Santa Fe", artist: "Zoo Pool", spotifyId: "46hBN101eELE1lhjYPauSx", source: "spotify" },
 
   // ---------------------------------------------------------------
-  // 🍄 SHROOMS · matrix — MASTER CATALOG (294 tracks, 85 with YouTube IDs)
+  // 🍄 SHROOMS · matrix — MASTER CATALOG (296 tracks, 87 with YouTube IDs)
   // ---------------------------------------------------------------
   { room: "shrooms/matrix", title: "Before the World Dreams", artist: "Ambient Eternal", spotifyId: "4n2luOnCVZPMzoPaTn8Oh8", source: "spotify" },
   { room: "shrooms/matrix", title: "Chrysalis", artist: "Avvaken", spotifyId: "0cQdgBNPugbPBcPQ0QsK0h", source: "spotify" },
@@ -2102,6 +2102,7 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Moonflower Dreams", artist: "Elia", spotifyId: "6bMkstp76Oskdvi4rfAvGV", source: "spotify" },
   { room: "shrooms/matrix", title: "Day 2 Nite", artist: "Analogue Twin", youtubeId: "QnBMxZkg_0s", spotifyId: "2AQkYP8ov3kzM59i4ffU0B", source: "youtube" },
   { room: "shrooms/matrix", title: "Dreamwoven", artist: "Eline Moss", spotifyId: "1595j5VsclNSXltAzPWssG", source: "spotify" },
+  { room: "shrooms/matrix", title: "The Memoirs Of Gregory Otterman", artist: "Culprate", youtubeId: "oDJB3H_EAOU", bpm: 120, beatOffset: 0 },
   { room: "shrooms/matrix", title: "Auroral Hush", artist: "eloura", spotifyId: "5au97mLEDtb4ZIJ6E5IqEq", source: "spotify" },
   { room: "shrooms/matrix", title: "Intersominus", artist: "Antologie", youtubeId: "s1DZuX_ud04", spotifyId: "3kkLz4ZuCRixpc69DUAO5l", source: "youtube" },
   { room: "shrooms/matrix", title: "Monastery", artist: "Elysian Fields", spotifyId: "6MEcdO3ciUcojf1fjwRHkL", source: "spotify" },
@@ -2122,7 +2123,6 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Homeostasis", artist: "Everlasting Theta", spotifyId: "49amPI2mOWiCz5mL5KRfm9", source: "spotify" },
   { room: "shrooms/matrix", title: "Beyond Us", artist: "Eves Haven", spotifyId: "4B7tMiRBmXbsrB97p13pf9", source: "spotify" },
   { room: "shrooms/matrix", title: "Celestial fade", artist: "Artforms", youtubeId: "LKA0ifYf5e0", spotifyId: "0wRp0owRnAwC5CT2Cwm7NM", source: "youtube" },
-  { room: "shrooms/matrix", title: "The Memoirs Of Gregory Otterman", artist: "Culprate", youtubeId: "oDJB3H_EAOU", bpm: 120, beatOffset: 0 },
   { room: "shrooms/matrix", title: "Forgotten Persuit", artist: "Eztebe Matia", spotifyId: "0ZbmVBfbuBi1iqEneMV6q2", source: "spotify" },
   { room: "shrooms/matrix", title: "Dream Field 3", artist: "Field Days", spotifyId: "58ISLa8l6bTPSX5ilLbzTZ", source: "spotify" },
   { room: "shrooms/matrix", title: "Syntonic", artist: "Asteeõs", youtubeId: "6IsRULOdazU", spotifyId: "30xuwaoZoSjGVeqOW2a6QB", source: "youtube" },
@@ -2162,6 +2162,7 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Quiet Immensity", artist: "Jon Stefans", spotifyId: "2byf4YcVv2qkdem15wkWqc", source: "spotify" },
   { room: "shrooms/matrix", title: "Haze", artist: "Joudinoire", spotifyId: "4fSeUfyTk5Ivv6Nv3SWB0Z", source: "spotify" },
   { room: "shrooms/matrix", title: "tint", artist: "austice", youtubeId: "gmRRtAM4G5Y", spotifyId: "7suP8ED5szP300Am4HRERx", source: "youtube" },
+  { room: "shrooms/matrix", title: "Resynthesis", artist: "Max Cooper", youtubeId: "Kpm1l0HfkV0", bpm: 120, beatOffset: 0 },
   { room: "shrooms/matrix", title: "Radio Silence", artist: "Jupiter Breeze", spotifyId: "22EWjDuIlZut3mV52cjs6n", source: "spotify" },
   { room: "shrooms/matrix", title: "Drifting Off", artist: "Kai Stellar", spotifyId: "5TiVjzOby6jQLly9ijfyqs", source: "spotify" },
   { room: "shrooms/matrix", title: "Flowing Architectures", artist: "aven", youtubeId: "HlwI_pfasNk", spotifyId: "4ked6hP7y9Oa32pJFEJyXs", source: "youtube" },
@@ -2220,7 +2221,7 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Modula", artist: "Montbretia", spotifyId: "17JW2lYhfsdk42PjPcArdY", source: "spotify" },
   { room: "shrooms/matrix", title: "Solaris", artist: "Calil", youtubeId: "u8Ubzvr2ZJc", spotifyId: "6RiFmLjeXzsi3ivJmwalQk", source: "youtube" },
   { room: "shrooms/matrix", title: "Floating over Europa", artist: "Moon Safari", spotifyId: "7tdi2PBoYYXoOUDPwHpsdG", source: "spotify" },
-  { room: "shrooms/matrix", title: "Resynthesis", artist: "Max Cooper", youtubeId: "Kpm1l0HfkV0", bpm: 120, beatOffset: 0 },
+  { room: "shrooms/matrix", title: "Lovin U", artist: "Stwo", youtubeId: "U4dxjIEP_5o" },
   { room: "shrooms/matrix", title: "Luna's Lullaby", artist: "Moon Safari", spotifyId: "4rnOMQnt9RbECpVVN3Gu2o", source: "spotify" },
   { room: "shrooms/matrix", title: "Arcana", artist: "Carl Borg", youtubeId: "t4VAHV4XNSw", spotifyId: "4x6DTsAYJgsXCsVgLdZwQY", source: "youtube" },
   { room: "shrooms/matrix", title: "Rhea - Healing from Within", artist: "Moon Safari", spotifyId: "7oZpiezevFAikMAZHSe4vn", source: "spotify" },
@@ -2280,6 +2281,7 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Predicted", artist: "Qualeis", spotifyId: "77VhyHubHgwDXmbVO2kH8X", source: "spotify" },
   { room: "shrooms/matrix", title: "Early Light", artist: "Quiet Point", spotifyId: "6EmHhnSGjH3Taz51fjYo2a", source: "spotify" },
   { room: "shrooms/matrix", title: "Rejuvenation", artist: "Everlasting Theta", youtubeId: "Qd-WQos6tcE", spotifyId: "2mpnIpTGErRyD72BhfGqll", source: "youtube" },
+  { room: "shrooms/matrix", title: "Intriguing Possibilities", artist: "Trent Reznor & Atticus Ross", youtubeId: "2vvs4__2XRI" },
   { room: "shrooms/matrix", title: "Interlaced", artist: "Quiet Point", spotifyId: "3HU57gx6dqeBFssO5ndsXe", source: "spotify" },
   { room: "shrooms/matrix", title: "Planting", artist: "Quiet Point", spotifyId: "1pOcgJNz4IbQ2Wtqxv5saD", source: "spotify" },
   { room: "shrooms/matrix", title: "Astrality", artist: "Rannar Sillard", spotifyId: "1C3pqG6nLj5tC4IT81W95U", source: "spotify" },
@@ -2319,7 +2321,6 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Haväng", artist: "Ström", spotifyId: "6GvUWFfhhXBROAdGT5CkBW", source: "spotify" },
   { room: "shrooms/matrix", title: "Nightleaf", artist: "Tellus Gardens", spotifyId: "66z4QV7M5BWwDk12cTFJ7A", source: "spotify" },
   { room: "shrooms/matrix", title: "Cosmic Adagio", artist: "Karen Joyce", youtubeId: "S7Vj9zaX6rE", spotifyId: "6vuJhlhH0Ao0M9SEWgy5o9", source: "youtube" },
-  { room: "shrooms/matrix", title: "Lovin U", artist: "Stwo", youtubeId: "U4dxjIEP_5o" },
   { room: "shrooms/matrix", title: "Feel The Breeze", artist: "Thalia Serenade", spotifyId: "26suq8EYBVMJ2XCp0hRVCd", source: "spotify" },
   { room: "shrooms/matrix", title: "Poême", artist: "Thalia Serenade", spotifyId: "3NyKPAXIM3MrWZzRkeFmsm", source: "spotify" },
   { room: "shrooms/matrix", title: "Deeper Sleep", artist: "The Stillframe", spotifyId: "1UI00Y6EIBAaOrbPX4YFpx", source: "spotify" },
@@ -2339,6 +2340,7 @@ const LIBRARY = [
   { room: "shrooms/matrix", title: "Infinitude", artist: "Veil of Stars", spotifyId: "1gzIWrWEw2c7brX1lYQWQ1", source: "spotify" },
   { room: "shrooms/matrix", title: "Beneath", artist: "Mitch Murder", youtubeId: "D3LN7YHzYJk", source: "youtube" },
   { room: "shrooms/matrix", title: "Palm", artist: "Vela Moss", spotifyId: "3igf37ZQ7gUd0oQiOU92Zs", source: "spotify" },
+  { room: "shrooms/matrix", title: "In Motion", artist: "Trent Reznor & Atticus Ross", youtubeId: "x5faT66jmG4" },
   { room: "shrooms/matrix", title: "Eloen", artist: "Velorae", spotifyId: "2zoYB8RHR6efKp2dGwGUNJ", source: "spotify" },
   { room: "shrooms/matrix", title: "Inertia", artist: "Mitch Murder", youtubeId: "BL-tDX8ATrk", source: "youtube" },
   { room: "shrooms/matrix", title: "Rivelle", artist: "Velorae", spotifyId: "1mAOw0VDHRHBcpAbGVg6vL", source: "spotify" },
