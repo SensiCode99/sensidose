@@ -82,6 +82,7 @@
   .gemLink:hover{opacity:1; transform:scale(1.25);}
   @media (prefers-reduced-motion: reduce){ .grain{animation:none;} }
 </style>
+<link rel="stylesheet" href="mini-player.css">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -325,8 +326,19 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
     if(!ready || !player || soundOn) return;
     try{ player.unMute(); player.setVolume(80); }catch(e){ return; }
     soundOn = true; syncSoundBtn();
+    /* one audible player per page: the mini player in the corner
+       shares the page with this opener, so claim the audio and let
+       the bar yield — and yield in turn when the bar claims it. */
+    window.__sensidoseAudioOwner = 'primary';
+    try{ window.dispatchEvent(new CustomEvent('sensidose:primary-sound')); }catch(e){}
   }
+  window.addEventListener('sensidose:mini-sound', function(){
+    if(!ready || !player || !playing) return;
+    userStopped = true;
+    try{ player.pauseVideo(); }catch(e){}
+  });
   function firstTouch(){
+    if(window.__sensidoseAudioOwner && window.__sensidoseAudioOwner !== 'primary') return;
     if(userStopped || soundOn || !ready || !player) return;
     var st = -1;
     try{ st = player.getPlayerState(); }catch(e){}
@@ -375,5 +387,7 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
   else if(document.head) document.head.appendChild(tag);
 })();
 </script>
+<script src="mini-player-rotation.js"></script>
+<script src="mini-player.js"></script>
 </body>
 </html>
