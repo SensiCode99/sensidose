@@ -119,6 +119,9 @@
   #trackList .ta{color:var(--mut); font-size:.9rem;}
   #trackList .ph{margin-left:auto; flex:none; font-size:.68rem; letter-spacing:.12em; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut);}
   #trackList .ph.peak{color:#ffd97a;} #trackList .ph.down{color:#9fd0ff;}
+  #trackList .ph.video{color:#37e0ff;}
+  .videorow{display:flex; align-items:center; gap:10px; margin-top:14px;}
+  .videorow .vcount{color:var(--mut); font-size:.82rem;}
   #trackList li.locked{opacity:.55; cursor:default;}
   /* ---------- controls ---------- */
   .controls{margin-top:18px; border-top:1px solid var(--line); padding-top:16px; display:grid; gap:14px;}
@@ -288,6 +291,7 @@
       <button class="tbtn" id="playBtn" type="button">▶ Play</button>
       <button class="tbtn" id="nextBtn" type="button" aria-label="Next track">⏭</button>
     </div>
+    <div class="videorow"><button class="tbtn" id="videoBtn" type="button" aria-pressed="false" style="width:auto; padding:0 14px; font-size:.85rem;">📺 Videos only</button><span class="vcount" id="videoCount"></span></div>
     <ol id="trackList"></ol>
 
     <div class="controls">
@@ -434,7 +438,7 @@ function roomTracks(key){
     const frac = n<=1 ? .5 : i/(n-1);
     const phase = frac < .34 ? 'up' : (frac > .72 ? 'down' : 'peak');
     const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
-    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i, bpm:t.bpm || 0, beatOffset:(typeof t.beatOffset==='number' ? t.beatOffset : 0), bpmEstimate:(typeof t.bpmEstimate==='number' ? t.bpmEstimate : 0) };
+    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, video:!!t.video, energy:energy, phase:phase, orig:i, bpm:t.bpm || 0, beatOffset:(typeof t.beatOffset==='number' ? t.beatOffset : 0), bpmEstimate:(typeof t.bpmEstimate==='number' ? t.bpmEstimate : 0) };
   });
 }
 /* a track's identity across platforms: its YouTube ID, or sp:<spotifyId> */
@@ -722,14 +726,16 @@ function markNow(){
 }
 function renderTrackList(){
   const ol = $('#trackList'); ol.innerHTML='';
+  if(window.__videoFilterRefresh) window.__videoFilterRefresh();
   const locked = state.party.mode==='guest';
   state.order.forEach((t,i)=>{
     const li=document.createElement('li');
+    if(window.__videoOnly && !t.video) li.style.display='none';
     if(locked) li.classList.add('locked');
     li.innerHTML = '<span class="no">'+(i+1)+'.</span><span><span class="tt">'+t.title+'</span> <span class="ta">— '+t.artist+'</span>'+(t.borrowed?'<span class="brw">↳ from '+roomLabel(t.from)+'</span>':'')+'</span><span class="ph '+t.phase+'">'+t.phase.toUpperCase()+'</span>'
       + (t.id ? '<a class="ext" href="https://www.youtube.com/watch?v='+t.id+'" target="_blank" rel="noopener" title="Open in YouTube — like it there">↗ YT</a>' : '')
       + (t.spotify ? '<a class="ext" href="https://open.spotify.com/track/'+t.spotify+'" target="_blank" rel="noopener" title="Open in Spotify — save it to your profile">↗ SP</a>' : '')
-      + '<button class="fav'+(isFav(trackKeyOf(t))?' on':'')+'" type="button" aria-label="Save to your stash">'+(isFav(trackKeyOf(t))?'♥':'♡')+'</button>';
+      + (t.video ? '<span class="ph video">VIDEO</span>' : '') + '<button class="fav'+(isFav(trackKeyOf(t))?' on':'')+'" type="button" aria-label="Save to your stash">'+(isFav(trackKeyOf(t))?'♥':'♡')+'</button>';
     li.addEventListener('click', ()=>{ if(state.party.mode==='guest'){ toast('The host is driving — sit back 🎧'); return; } playCurrent(i); });
     li.querySelectorAll('.ext').forEach(a=> a.addEventListener('click', e=> e.stopPropagation()));
     const fb = li.querySelector('.fav');
@@ -2014,13 +2020,20 @@ function toggleFav(track, originRoom){
   else { stashFavs.push({ id:key, yt:track.id||null, spotify:track.spotify||null, title:track.title, artist:track.artist, room:originRoom||state.roomKey }); toast('♥ Saved to your stash'); if(journalOpen){ journalOpen.hearts++; journalSave(); } }
   lsSet(LS_KEYS.favs, stashFavs);
 }
+/* VH1: stash entries are stored lean, so the video flag is
+   looked up in the library by YouTube ID, never carried. */
+function libVideoFlag(id){
+  if(!id || typeof LIBRARY === 'undefined' || !Array.isArray(LIBRARY)) return false;
+  for(var i=0;i<LIBRARY.length;i++){ if(LIBRARY[i].youtubeId===id) return !!LIBRARY[i].video; }
+  return false;
+}
 function stashTracks(){
   const n = stashFavs.length;
   return stashFavs.map((f,i)=>{
     const frac = n<=1 ? .5 : i/(n-1);
     const phase = frac<.34 ? 'up' : (frac>.72 ? 'down' : 'peak');
     const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
-    return { title:f.title, artist:f.artist, id:(f.yt!==undefined ? f.yt : f.id), spotify:f.spotify||null, energy:energy, phase:phase, orig:i, borrowed:false };
+    return { title:f.title, artist:f.artist, id:(f.yt!==undefined ? f.yt : f.id), spotify:f.spotify||null, video:libVideoFlag(f.yt!==undefined ? f.yt : f.id), energy:energy, phase:phase, orig:i, borrowed:false };
   });
 }
 /* the stash is a room too — registered here so it never shows in pickers */
@@ -2761,6 +2774,32 @@ addEventListener('hashchange', ()=>{
   }
   else if(ROOMS[path] && (path!==state.roomKey || state.moodName)) selectRoom(path, state.started);
 });
+</script>
+<script>
+/* VH1 — the "Videos only" filter for this room's track list.
+   Filtering only hides rows: the sequenced order, the row indexes
+   and the now-playing highlight are untouched, so playback never
+   notices. The flag itself is emitted by the catalog generator;
+   its criteria live in vh1.js at the site root. */
+(function(){
+  var btn = document.getElementById('videoBtn');
+  var count = document.getElementById('videoCount');
+  if(!btn) return;
+  function refresh(){
+    var n = 0;
+    if(typeof state !== 'undefined' && Array.isArray(state.order)) n = state.order.filter(function(t){ return t && t.video; }).length;
+    if(count) count.textContent = window.__videoOnly ? ('showing the ' + n + ' with video') : (n ? n + ' with video here' : 'no flagged videos here yet');
+    btn.setAttribute('aria-pressed', window.__videoOnly ? 'true' : 'false');
+    btn.style.borderColor = window.__videoOnly ? '#37e0ff' : '';
+  }
+  btn.addEventListener('click', function(){
+    window.__videoOnly = !window.__videoOnly;
+    if(typeof renderTrackList === 'function') renderTrackList();
+    refresh();
+  });
+  window.__videoFilterRefresh = refresh;
+  refresh();
+})();
 </script>
 </body>
 </html>
