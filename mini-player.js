@@ -7,6 +7,12 @@
    first-touch swell so the page never talks over a choice.
    Reduced-motion devices get no autoplay at all — press play.
 
+   The speaker button and slider set the level (0–100, house
+   default 80). The choice is kept for the session — across track
+   changes, page loads, and the panda's dismiss/restore cycle —
+   and once the slider has been touched, the first-touch swell
+   rises to the chosen level instead of the default.
+
    The ✕ closes the bar for real: playback stops, the bar unmounts,
    and a panda moves into the corner for the rest of the session.
    Clicking the panda asks whether the music should come back;
@@ -45,6 +51,27 @@
   function storeGet() { try { return window.sessionStorage.getItem(STORE_KEY); } catch (e) { return null; } }
   function storeSet(v) { try { if (v) window.sessionStorage.setItem(STORE_KEY, v); else window.sessionStorage.removeItem(STORE_KEY); } catch (e) {} }
 
+  /* ---------------- volume ---------------- */
+  var VOL_KEY = 'sensidose-mini-player-volume';
+  var volume = 80, volSet = false;
+  try {
+    var savedVol = JSON.parse(window.sessionStorage.getItem(VOL_KEY) || 'null');
+    if (savedVol && isFinite(savedVol.v)) {
+      volume = Math.max(0, Math.min(100, Math.round(savedVol.v)));
+      volSet = !!savedVol.set;
+    }
+  } catch (e) {}
+  function volStore() {
+    try { window.sessionStorage.setItem(VOL_KEY, JSON.stringify({ v: volume, set: volSet })); } catch (e) {}
+  }
+  function speakerSVG(muted) {
+    var detail = muted
+      ? '<path d="M16.5 9.5 L22 15 M22 9.5 L16.5 15" stroke="#9fb0c7" stroke-width="2" stroke-linecap="round" fill="none" transform="translate(0,1.5)"/>'
+      : '<path d="M16 9.8 Q18.8 12 16 14.2 M18.6 7.2 Q22.8 12 18.6 16.8" stroke="#7ee2a8" stroke-width="2" stroke-linecap="round" fill="none"/>';
+    return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">'
+      + '<path d="M4 9.5 v5 h3.5 L13 19 V5 L7.5 9.5 Z" fill="#e9eefb"/>' + detail + '</svg>';
+  }
+
   /* ---------------- panda art (original inline SVG) ---------------- */
   function pandaSVG(mood) {
     var mouth = mood === 'smile'
@@ -81,6 +108,7 @@
   document.body.appendChild(root);
 
   var bar = null, titleEl = null, artistEl = null, playBtn = null;
+  var volBtn = null, volSlider = null;
   var mountId = 'sdm-yt-' + Math.floor(Math.random() * 1e9);
   var pandaWrap = null, pandaFace = null, bubble = null;
 
@@ -101,11 +129,28 @@
     window.__sensidoseAudioOwner = 'mini';
     try { window.dispatchEvent(new CustomEvent('sensidose:mini-sound')); } catch (e) {}
   }
+  function syncVolIcon() {
+    if (volBtn) volBtn.innerHTML = speakerSVG(!soundOn || volume === 0);
+    if (volSlider && Number(volSlider.value) !== volume) volSlider.value = String(volume);
+  }
   function soundUp() {
     if (!ready || !player || soundOn) return;
-    try { player.unMute(); player.setVolume(80); } catch (e) { return; }
+    try { player.unMute(); player.setVolume(volume); } catch (e) { return; }
     soundOn = true;
     claimAudio();
+    syncVolIcon();
+  }
+  function setVolume(v, fromUser) {
+    if (!isFinite(v)) return;
+    volume = Math.max(0, Math.min(100, Math.round(v)));
+    if (fromUser) { volSet = true; volStore(); }
+    if (ready && player) {
+      try {
+        player.setVolume(volume);
+        if (volume > 0 && playing && !soundOn) { player.unMute(); soundOn = true; claimAudio(); }
+      } catch (e) {}
+    }
+    syncVolIcon();
   }
   /* One audible player per page: pages that also run a primary
      player (the SensiDose lobby's opening track) claim the shared
@@ -116,6 +161,7 @@
     if (!ready || !player) return;
     if (playing) { try { player.pauseVideo(); } catch (e) {} }
     soundOn = false;
+    syncVolIcon();
   });
   function firstTouch() {
     if (window.__sensidoseAudioOwner && window.__sensidoseAudioOwner !== 'mini') return;
@@ -147,6 +193,7 @@
         onReady: function () {
           ready = true;
           try { player.mute(); } catch (e) {}
+          try { player.setVolume(volume); } catch (e) {}
           if (!RM || wantSound) { try { player.playVideo(); } catch (e) {} }
           if (wantSound) { soundUp(); wantSound = false; }
           syncPlayBtn();
@@ -219,6 +266,34 @@
     });
     bar.appendChild(nextBtn);
 
+    volBtn = document.createElement('button');
+    volBtn.type = 'button';
+    volBtn.className = 'sdm-btn sdm-vol-btn';
+    volBtn.setAttribute('aria-label', 'Mute or unmute');
+    volBtn.addEventListener('click', function () {
+      if (!ready || !player) return;
+      if (soundOn) {
+        try { player.mute(); } catch (e) { return; }
+        soundOn = false;
+      } else {
+        if (volume === 0) setVolume(80, true);
+        soundUp();
+      }
+      syncVolIcon();
+    });
+    bar.appendChild(volBtn);
+
+    volSlider = document.createElement('input');
+    volSlider.type = 'range';
+    volSlider.className = 'sdm-vol-slider';
+    volSlider.min = '0';
+    volSlider.max = '100';
+    volSlider.step = '1';
+    volSlider.value = String(volume);
+    volSlider.setAttribute('aria-label', 'Volume');
+    volSlider.addEventListener('input', function () { setVolume(Number(volSlider.value), true); });
+    bar.appendChild(volSlider);
+
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'sdm-btn sdm-close';
@@ -237,6 +312,7 @@
     root.appendChild(bar);
     showTrack();
     syncPlayBtn();
+    syncVolIcon();
   }
 
   /* ---------------- the panda ---------------- */
@@ -303,6 +379,7 @@
     player = null; ready = false; playerRequested = false;
     playing = false; soundOn = false; userStopped = false; wantSound = false;
     if (bar) { bar.remove(); bar = null; }
+    volBtn = null; volSlider = null;
     storeSet('off');
     if (!pandaWrap) buildPanda();
     pandaSad();
