@@ -245,6 +245,7 @@
   #gemBtn:hover,#gemBtn:focus{opacity:.95; transform:scale(1.25) rotate(20deg);}
   @media (prefers-reduced-motion: reduce){ .grain{animation:none;} }
 </style>
+<link rel="stylesheet" href="../../video-mode.css">
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -310,6 +311,7 @@
         <button class="cbtn" id="saverBtn" type="button" style="display:none">🌌 Screensaver — just the visuals</button>
         <button class="cbtn" id="breathBtn" type="button" style="display:none">🫧 Breathe with me</button>
         <button class="cbtn" id="rideBtn" type="button" style="display:none" aria-pressed="false">🏍️ Ride this track</button>
+        <button class="cbtn" id="videoModeBtn" type="button" aria-pressed="false">🎬 Video mode — fill the room</button>
         <div class="poison" role="group" aria-label="Pick your poison">
           <span class="poison-label">Pick your poison:</span>
           <button class="cbtn plat on" id="platYt" type="button">▶ YouTube</button>
@@ -2801,5 +2803,6 @@ addEventListener('hashchange', ()=>{
   refresh();
 })();
 </script>
+<script src="../../video-mode.js"></script>
 </body>
 </html>
