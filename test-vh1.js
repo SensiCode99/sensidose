@@ -39,9 +39,19 @@ vm.runInContext(fs.readFileSync(LIBFILE, 'utf8') + ';this.LIB = LIBRARY; this.BL
 const LIB = libCtx.LIB, BLOCKLIST = libCtx.BL;
 ok(Array.isArray(LIB) && LIB.length > 1000, 'library loads (' + LIB.length + ' entries)');
 
-const KNOWN_VIDEO_IDS = new Set(['x5faT66jmG4', 'cg07l_gHAAw']);
+const KNOWN_VIDEO_IDS = new Set([
+  'cg07l_gHAAw',
+  'WOvSSC0UsPI', 'XduzQHGQ-Ug', 'lPUk7AQuoLM', 'ItFcvavfPZU', 'CKSI0XQ6z4c',
+  'pb8yga8kygU', 's0sOHofIiw0', 'nz_zu-ihmk0', 'j3YPIamA49c', 'OKM7GCSdk6A',
+]);
+const NON_VIDEO_IDS = new Set([
+  'aiOuD-9r7kk', '_rTvMLvjtUM', 'RswcTUQ91Ns', '1VpfzcQWhN0', 'Gj9Y61TV_Fo',
+  'PnQpYiGddM0', '242kmV49xCU', 'QXV2boAi3sc', 'naZYKtrj0_s', 'ziQSNGFzlp4',
+  'x5faT66jmG4',
+]);
 function expectedVideo(t) {
   if (!t.youtubeId) return false;
+  if (NON_VIDEO_IDS.has(t.youtubeId)) return false;
   if (KNOWN_VIDEO_IDS.has(t.youtubeId)) return true;
   const s = String(t.title || '');
   return /official (music )?video/i.test(s)
@@ -64,7 +74,9 @@ LIB.forEach(t => {
 ok(mismatches === 0, 'every entry\'s flag matches the stated criteria exactly (' + mismatches + ' mismatches)');
 const flaggedIds = new Set(LIB.filter(t => t.video).map(t => t.youtubeId));
 console.log('  ·   flagged lines: ' + flaggedLines + ' / ' + LIB.length + ' · unique videos: ' + flaggedIds.size);
-ok(flaggedIds.has('x5faT66jmG4'), 'the known video-forward item (In Motion) is flagged');
+ok(!flaggedIds.has('aiOuD-9r7kk'), 'a frame-verified static upload (Chillhop Live Session) is not flagged');
+ok(!flaggedIds.has('x5faT66jmG4'), 'In Motion is not flagged — its upload is a static cover image (frame-verified)');
+ok(flaggedIds.has('WOvSSC0UsPI'), 'a frame-verified video the markers miss (Could You Be Loved) is flagged');
 ok(!LIB.some(t => 'video' in t && t.video !== true), 'the flag is only ever emitted as video: true — unflagged entries carry no key');
 
 /* ================= 2. LOGIC ================= */
