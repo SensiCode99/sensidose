@@ -115,5 +115,67 @@ console.log('opener visual');
   ok(!/i\.ytimg\.com/.test(lobby), 'the lobby references no video thumbnail image');
 }
 
+/* ================= wordmark egg ================= */
+console.log('wordmark egg');
+{
+  const oscs = [], gains = [];
+  class FakeParam { constructor() { this.calls = []; } setValueAtTime(v, t) { this.calls.push(['set', v, t]); } exponentialRampToValueAtTime(v, t) { this.calls.push(['ramp', v, t]); } }
+  class FakeAC {
+    constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; }
+    createOscillator() { const o = { type: '', frequency: new FakeParam(), started: 0, connect() {}, start() { this.started++; }, stop() {} }; oscs.push(o); return o; }
+    createGain() { const g = { gain: new FakeParam(), connect() {} }; gains.push(g); return g; }
+    resume() {}
+  }
+  function mkEl(tag) {
+    const el = { tagName: String(tag || 'div').toUpperCase(), children: [], parentNode: null, style: {}, _text: '', _handlers: {},
+      appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
+      removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
+      addEventListener(ev, fn) { (this._handlers[ev] = this._handlers[ev] || []).push(fn); },
+      fire(ev, arg) { (this._handlers[ev] || []).slice().forEach(fn => fn(arg || { type: ev })); } };
+    Object.defineProperty(el, 'textContent', { get() { return this._text + this.children.map(c => c.textContent).join(''); }, set(v) { this._text = String(v); this.children = []; } });
+    return el;
+  }
+  const h1 = mkEl('h1'); h1.textContent = 'SENSIDOSE';
+  const other = mkEl('h1'); other.textContent = 'SOME ROOM';
+  const body = mkEl('body'), head = mkEl('head');
+  const ctx = { console, Math, JSON, setTimeout: () => 0,
+    innerWidth: 1000, innerHeight: 700, AudioContext: FakeAC,
+    document: { readyState: 'complete', head, body,
+      createElement: tag => mkEl(tag),
+      querySelectorAll: sel => (sel === 'h1' ? [h1, other] : []),
+      addEventListener() {} } };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  ctx.__sensidoseAudioOwner = 'primary';
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'wordmark-egg.js'), 'utf8'), ctx);
+  ok(!!ctx.__wordmarkEgg, 'the egg module arms itself');
+  h1.fire('click', { clientX: 120, clientY: 90 });
+  ok(ctx.__wordmarkEgg.hits() === 1, 'a wordmark click lands one hit');
+  ok(oscs.length === 1 && oscs[0].type === 'sine' && oscs[0].started === 1, 'the hit is a generated sine voice — an 808-style drop, no audio file');
+  ok(oscs[0].frequency.calls.some(c => c[0] === 'set' && c[1] === 150) && oscs[0].frequency.calls.some(c => c[0] === 'ramp' && c[1] === 38), 'the voice pitches down from 150 Hz into the sub range');
+  ok(ctx.__sensidoseAudioOwner === 'primary', 'the hit never claims or disturbs the audio owner — a playing track keeps the room');
+  const ripple = body.children.find(c => c.className === 'sd-egg-ripple');
+  ok(!!ripple && ripple.textContent === '', 'a click raises a silent ripple — no text, no hint');
+  other.fire('click', { clientX: 1, clientY: 1 });
+  ok(ctx.__wordmarkEgg.hits() === 1, 'other headings are not armed');
+  h1.fire('click', { clientX: 120, clientY: 90 });
+  ok(ctx.__wordmarkEgg.hits() === 2 && oscs.length === 2, 'the pad repeats — every click is another hit');
+
+  const lobby = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(/<script src="wordmark-egg\.js"><\/script>/.test(lobby), 'the lobby loads the egg');
+  const roomPages2 = [];
+  (function walk(d) {
+    fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== 'videodose' && e.name !== 'vh1') walk(p); }
+      else if (e.name === 'index.html') {
+        const s = fs.readFileSync(p, 'utf8');
+        if (s.includes('function renderTrackList')) roomPages2.push(s);
+      }
+    });
+  })(ROOT);
+  ok(roomPages2.length === 21 && roomPages2.every(s => /wordmark-egg\.js/.test(s)), 'every room page loads the egg');
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
