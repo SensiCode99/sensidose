@@ -1,0 +1,59 @@
+/* SensiDose mini player — corner play bar + panda.
+   All classes are sdm- prefixed; the module brings its own palette
+   so it sits comfortably on any of the sites without inheriting
+   page styles. Fixed bottom-right, compact, and out of the way:
+   on small screens the bar hugs the corner and the title truncates
+   instead of pushing content around. */
+
+.sdm-root { position: fixed; right: 14px; bottom: 14px; z-index: 99990;
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+/* ---- the bar ---- */
+.sdm-bar { display: flex; align-items: center; gap: 6px;
+  max-width: min(324px, calc(100vw - 28px));
+  background: rgba(11, 17, 30, .94); color: #e9eefb;
+  border: 1px solid #26334d; border-radius: 999px;
+  padding: 6px 8px 6px 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  backdrop-filter: blur(6px); }
+.sdm-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sdm-note { color: #7ee2a8; font-size: 15px; flex: none; }
+.sdm-text { min-width: 0; }
+.sdm-title { font-size: 12.5px; font-weight: 700; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 168px; }
+.sdm-artist { font-size: 11px; color: #9fb0c7; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 168px; }
+.sdm-btn { flex: none; width: 30px; height: 30px; border-radius: 50%;
+  border: 1px solid #26334d; background: #16213a; color: #e9eefb;
+  font-size: 12px; line-height: 1; cursor: pointer; padding: 0; }
+.sdm-btn:hover { background: #1f2d4d; }
+.sdm-btn:focus-visible { outline: 2px solid #7ee2a8; outline-offset: 2px; }
+.sdm-close { font-size: 11px; color: #9fb0c7; }
+.sdm-frame { position: absolute; left: -9999px; top: 0; width: 4px; height: 4px; overflow: hidden; }
+
+/* ---- the panda ---- */
+.sdm-panda-wrap { position: relative; width: 56px; height: 56px; }
+.sdm-panda { width: 56px; height: 56px; padding: 0; border: none; background: transparent;
+  cursor: pointer; border-radius: 50%; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .4)); }
+.sdm-panda:focus-visible { outline: 2px solid #7ee2a8; outline-offset: 2px; }
+.sdm-bob { animation: sdm-bob 2.6s ease-in-out infinite alternate; }
+@keyframes sdm-bob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.sdm-bubble { position: absolute; right: 2px; bottom: 66px; width: 178px;
+  background: #f7f9fc; color: #26303e; border-radius: 14px;
+  padding: 9px 11px; font-size: 13px; line-height: 1.35;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .4); cursor: pointer; }
+.sdm-bubble::after { content: ""; position: absolute; right: 22px; bottom: -6px;
+  width: 12px; height: 12px; background: #f7f9fc; transform: rotate(45deg); }
+.sdm-no { display: block; margin-top: 6px; padding: 0; border: none; background: transparent;
+  color: #7a8798; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.sdm-no:hover { color: #26303e; }
+
+@media (max-width: 480px) {
+  .sdm-root { right: 10px; bottom: 10px; }
+  .sdm-title, .sdm-artist { max-width: 104px; }
+  .sdm-bar { padding: 5px 6px 5px 10px; gap: 4px; }
+  .sdm-btn { width: 28px; height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sdm-bob { animation: none; }
+}
