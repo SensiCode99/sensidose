@@ -1,8 +1,8 @@
 /* =====================================================================
-   SENSIDOSE — VH1 (videos only)
+   SENSIDOSE — VideoDose (videos only)
    =====================================================================
    The shared logic for the videos-only surfaces: the "Videos only"
-   filter on the room track lists and the VH1 channel page, which
+   filter on the room track lists and the VideoDose channel page, which
    plays the flagged videos back to back like a music-video channel.
 
    A track joins the channel when the library carries `video: true`
@@ -50,6 +50,24 @@
     });
     return out;
   }
+  /* the channel's play order for one visit: the verified queue,
+     shuffled fresh, opening on a different video than the previous
+     visit (the shared random-entry helper remembers the last
+     opener). Falls back to a local shuffle when the helper has not
+     loaded. */
+  function buildShuffledQueue(library, blocklist, key) {
+    var q = buildQueue(library, blocklist);
+    var R = (typeof window !== 'undefined') ? window.SENSIDOSE_RANDOM : null;
+    if (R && typeof R.shuffledQueue === 'function') {
+      return R.shuffledQueue(q, key || 'videodose', function (t) { return t.youtubeId; });
+    }
+    var a = q.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
   /* the channel never stops: the track after the last one is the
      first one again */
   function nextIndex(i, n) { return n > 0 ? (i + 1) % n : -1; }
@@ -59,6 +77,7 @@
     isVideoTrack: isVideoTrack,
     isBlocked: isBlocked,
     buildQueue: buildQueue,
+    buildShuffledQueue: buildShuffledQueue,
     nextIndex: nextIndex,
     prevIndex: prevIndex
   };

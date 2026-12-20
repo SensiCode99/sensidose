@@ -120,6 +120,7 @@ function makeYT(log, players) {
   Player.prototype.stopVideo = function () { log.push('stopVideo'); this._state = 2; };
   Player.prototype.destroy = function () { log.push('destroy'); };
   Player.prototype.loadVideoById = function (id) { log.push('loadVideoById ' + id); this._state = -1; };
+  Player.prototype.seekTo = function (sec) { log.push('seekTo ' + sec); this._time = sec; };
   Player.prototype.getPlayerState = function () { return this._state; };
   Player.prototype.getCurrentTime = function () { return this._time || 0; };
   return { Player };
@@ -461,6 +462,55 @@ PAGES_ABSENT.forEach(p => {
   const html = fs.readFileSync(path.join(ROOT, p), 'utf8');
   ok(!html.includes('mini-player'), p + ' does not carry the mini player');
 });
+
+/* =============== scenario: continuity across page loads =============== */
+console.log('scenario: continuity across page loads');
+{
+  const s1 = loadPlayer();
+  s1.apiReady();
+  const p1 = s1.players[0];
+  p1.opts.events.onReady();
+  p1.opts.events.onStateChange({ data: 1 });
+  p1._time = 42;
+  s1.sandbox.fire('pagehide');
+  const saved = JSON.parse(s1.store.get('sensidose-mini-player-state') || 'null');
+  ok(!!saved && saved.videoId === p1.opts.videoId, 'leaving the page keeps the playing track');
+  ok(!!saved && saved.pos === 42, 'leaving the page keeps the position (42s)');
+  ok(!!saved && Array.isArray(saved.queue)
+     && JSON.stringify(saved.queue.slice().sort()) === JSON.stringify(s1.sandbox.SENSIDOSE_MINI_ROTATION.map(x => x.videoId).sort()),
+     'leaving the page keeps the whole queue');
+  ok(!!saved && saved.paused === false, 'a playing track is saved as playing');
+
+  const s2 = loadPlayer({ storage: Object.fromEntries(s1.store) });
+  s2.apiReady();
+  const p2 = s2.players[0];
+  ok(p2.opts.videoId === p1.opts.videoId, 'the next page opens on the same track — no new deal');
+  p2.opts.events.onReady();
+  ok(s2.log.includes('seekTo 42'), 'playback resumes from the saved position');
+  p2.opts.events.onStateChange({ data: 0 });
+  const loaded2 = s2.log.filter(x => x.startsWith('loadVideoById ')).pop();
+  ok(!!loaded2 && loaded2 !== 'loadVideoById ' + p1.opts.videoId, 'the restored track still advances on its natural end');
+
+  const s3 = loadPlayer();
+  s3.apiReady();
+  const p3 = s3.players[0];
+  p3.opts.events.onReady();
+  p3.opts.events.onStateChange({ data: 1 });
+  byClass(s3.body, 'sdm-btn')[0].fire('click'); /* pause by hand */
+  p3.opts.events.onStateChange({ data: 2 });
+  p3._time = 7;
+  s3.sandbox.fire('pagehide');
+  const saved3 = JSON.parse(s3.store.get('sensidose-mini-player-state') || 'null');
+  ok(!!saved3 && saved3.paused === true && saved3.pos === 7, 'a hand-made pause is remembered, with its position');
+  const s4 = loadPlayer({ storage: Object.fromEntries(s3.store) });
+  s4.apiReady();
+  const p4 = s4.players[0];
+  ok(p4.opts.videoId === p3.opts.videoId, 'the paused track itself is the one restored');
+  const at4 = s4.log.length;
+  p4.opts.events.onReady();
+  ok(!s4.log.slice(at4).includes('playVideo'), 'a track left paused stays paused on the next page');
+  ok(s4.log.slice(at4).includes('seekTo 7'), 'the paused track restores at its position');
+}
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

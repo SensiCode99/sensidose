@@ -7,6 +7,12 @@
    first-touch swell so the page never talks over a choice.
    Reduced-motion devices get no autoplay at all — press play.
 
+   Continuity: the playing track, its position, the queue order
+   and the paused state are kept in sessionStorage, and a page load
+   anywhere in the session restores them — the same track resumes
+   from the same position instead of a new one being dealt. A
+   track changes only when it ends or the listener presses next.
+
    The speaker button and slider set the level (0–100, house
    default 80). The choice is kept for the session — across track
    changes, page loads, and the panda's dismiss/restore cycle —
@@ -109,6 +115,51 @@
       + '<ellipse cx="32" cy="36.5" rx="3.2" ry="2.3" fill="#26303e"/>'
       + mouth + cheeks
       + '</svg>';
+  }
+
+  /* ---------------- playback continuity ----------------
+     Saved on track changes, on play/pause, when the page hides or
+     unloads, and every few seconds while a track plays. Restored
+     at boot below: same track, same position, same queue, same
+     paused state. Dismissing the bar clears it — the panda means
+     the music is off, not paused. */
+  var STATE_KEY = 'sensidose-mini-player-state';
+  var queueOrder = null;       /* TRACKS indices in play order */
+  var pendingPos = 0, pendingPaused = false;
+  function shuffledRest(first) {
+    var rest = [];
+    for (var i = 0; i < TRACKS.length; i++) if (i !== first) rest.push(i);
+    for (var j = rest.length - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var tmp = rest[j]; rest[j] = rest[k]; rest[k] = tmp;
+    }
+    return rest;
+  }
+  function freshQueue(first) { return [first].concat(shuffledRest(first)); }
+  function stateSave(posOverride) {
+    if (current < 0 || !TRACKS[current]) return;
+    var pos = (typeof posOverride === 'number') ? posOverride : 0;
+    if (typeof posOverride !== 'number' && ready && player) {
+      try { pos = player.getCurrentTime() || 0; } catch (e) {}
+    }
+    var q = (queueOrder && queueOrder.length === TRACKS.length)
+      ? queueOrder.map(function (i) { return TRACKS[i].videoId; })
+      : TRACKS.map(function (tr) { return tr.videoId; });
+    try {
+      window.sessionStorage.setItem(STATE_KEY, JSON.stringify({
+        videoId: TRACKS[current].videoId, pos: pos, queue: q,
+        paused: !!userStopped || !playing, ts: Date.now()
+      }));
+    } catch (e) {}
+  }
+  function stateLoad() {
+    try {
+      var s = JSON.parse(window.sessionStorage.getItem(STATE_KEY) || 'null');
+      return (s && s.videoId) ? s : null;
+    } catch (e) { return null; }
+  }
+  function stateClear() {
+    try { window.sessionStorage.removeItem(STATE_KEY); } catch (e) {}
   }
 
   /* ---------------- state ---------------- */
@@ -326,8 +377,17 @@
     current = i;
     showTrack();
     if (ready && player) { try { player.loadVideoById(TRACKS[i].videoId); } catch (e) {} }
+    stateSave(0);
   }
-  function nextTrack() { loadTrack(deal(current)); }
+  function nextTrack() {
+    if (!queueOrder || queueOrder.length !== TRACKS.length) queueOrder = freshQueue(current);
+    var at = queueOrder.indexOf(current);
+    if (at >= 0 && at + 1 < queueOrder.length) { loadTrack(queueOrder[at + 1]); return; }
+    /* the bag is empty: deal a fresh one that does not open on the
+       track that just finished */
+    queueOrder = freshQueue(deal(current));
+    loadTrack(queueOrder[0]);
+  }
 
   function createPlayer() {
     if (playerRequested || state !== 'bar' || !bar || current < 0) return;
@@ -341,8 +401,19 @@
           ready = true;
           try { player.mute(); } catch (e) {}
           try { player.setVolume(volume); } catch (e) {}
-          if (!RM || wantSound) { try { player.playVideo(); } catch (e) {} }
-          if (wantSound) { soundUp(); wantSound = false; }
+          if (pendingPaused) {
+            /* the track was left paused: restore it paused, at its
+               position — a page load must not restart it or start
+               it talking */
+            userStopped = true;
+            if (pendingPos > 0 && player.seekTo) { try { player.seekTo(pendingPos, true); } catch (e) {} }
+            pendingPos = 0; pendingPaused = false;
+          } else {
+            if (!RM || wantSound) { try { player.playVideo(); } catch (e) {} }
+            if (pendingPos > 0 && player.seekTo) { try { player.seekTo(pendingPos, true); } catch (e) {} }
+            pendingPos = 0;
+            if (wantSound) { soundUp(); wantSound = false; }
+          }
           syncPlayBtn();
         },
         onStateChange: function (e) {
@@ -350,6 +421,7 @@
           if (e.data === 2) playing = false;
           if (e.data === 0) { playing = false; nextTrack(); return; }
           syncPlayBtn();
+          stateSave();
         },
         onError: function () {
           errorStreak++;
@@ -538,6 +610,7 @@
     vizOpen = false; stopViz();
     if (vizPanel) { vizPanel.remove(); vizPanel = null; vizCanvas = null; vizCtx = null; vizCap = null; }
     storeSet('off');
+    stateClear();
     if (!pandaWrap) buildPanda();
     pandaSad();
   }
@@ -547,11 +620,20 @@
     state = 'bar';
     soundOn = false; userStopped = false; playing = false;
     wantSound = true; /* a click asked for the music — sound is allowed */
+    pendingPos = 0; pendingPaused = false;
     current = deal(current);
+    queueOrder = freshQueue(current);
     buildBar();
     if (window.YT && window.YT.Player) apiReady();
     /* if the API is still loading, its ready callback builds the
        player and wantSound is honored there */
+  }
+
+  window.addEventListener('pagehide', function () { stateSave(); });
+  window.addEventListener('beforeunload', function () { stateSave(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stateSave(); });
+  if (typeof setInterval === 'function') {
+    setInterval(function () { if (playing) stateSave(); }, 5000);
   }
 
   /* keep clear of fullscreen surfaces (in-page game players) */
@@ -564,7 +646,37 @@
     buildPanda();
     pandaSad();
   } else {
-    current = deal(-1);
+    var savedState = stateLoad();
+    var restored = false;
+    if (savedState) {
+      var rIdx = -1;
+      for (var i2 = 0; i2 < TRACKS.length; i2++) {
+        if (TRACKS[i2].videoId === savedState.videoId) { rIdx = i2; break; }
+      }
+      if (rIdx >= 0) {
+        current = rIdx;
+        restored = true;
+        pendingPos = Number(savedState.pos) || 0;
+        pendingPaused = !!savedState.paused;
+        if (Array.isArray(savedState.queue) && savedState.queue.length === TRACKS.length) {
+          var qo = [], valid = true;
+          for (var q2 = 0; q2 < savedState.queue.length; q2++) {
+            var found = -1;
+            for (var j2 = 0; j2 < TRACKS.length; j2++) {
+              if (TRACKS[j2].videoId === savedState.queue[q2]) { found = j2; break; }
+            }
+            if (found < 0 || qo.indexOf(found) >= 0) { valid = false; break; }
+            qo.push(found);
+          }
+          if (valid) queueOrder = qo;
+        }
+        if (!queueOrder) queueOrder = freshQueue(current);
+      }
+    }
+    if (!restored) {
+      current = deal(-1);
+      queueOrder = freshQueue(current);
+    }
     buildBar();
   }
 

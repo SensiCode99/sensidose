@@ -2022,7 +2022,7 @@ function toggleFav(track, originRoom){
   else { stashFavs.push({ id:key, yt:track.id||null, spotify:track.spotify||null, title:track.title, artist:track.artist, room:originRoom||state.roomKey }); toast('♥ Saved to your stash'); if(journalOpen){ journalOpen.hearts++; journalSave(); } }
   lsSet(LS_KEYS.favs, stashFavs);
 }
-/* VH1: stash entries are stored lean, so the video flag is
+/* VideoDose: stash entries are stored lean, so the video flag is
    looked up in the library by YouTube ID, never carried. */
 function libVideoFlag(id){
   if(!id || typeof LIBRARY === 'undefined' || !Array.isArray(LIBRARY)) return false;
@@ -2778,7 +2778,7 @@ addEventListener('hashchange', ()=>{
 });
 </script>
 <script>
-/* VH1 — the "Videos only" filter for this room's track list.
+/* VideoDose — the "Videos only" filter for this room's track list.
    Filtering only hides rows: the sequenced order, the row indexes
    and the now-playing highlight are untouched, so playback never
    notices. The flag itself is emitted by the catalog generator;
@@ -2804,5 +2804,6 @@ addEventListener('hashchange', ()=>{
 })();
 </script>
 <script src="../video-mode.js"></script>
+<script src="../wordmark-egg.js"></script>
 </body>
 </html>

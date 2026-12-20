@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SensiDose · VideoDose — videos only</title>
+<meta name="description" content="SensiDose · VideoDose — the videos-only channel. Every song here comes with its video; press play and lean back.">
+<style>
+  :root{ color-scheme:dark; --bg:#0b0f17; --txt:#e8edf5; --mut:#9fb0c7; --panel:rgba(11,17,30,.94); --line:#26334d; --gold:#ffd94d; --mint:#7ee2a8; --acc:#37e0ff; }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+  .wrap{max-width:1060px; margin:0 auto; padding:18px 14px 56px;}
+  .homeLink{color:var(--gold); text-decoration:none; font-size:.92rem; opacity:.75;}
+  .homeLink:hover{opacity:1;}
+  h1{margin:10px 0 2px; font-size:2rem; letter-spacing:.04em;}
+  h1 .tv{font-size:1.7rem;}
+  .sub{margin:0 0 16px; color:var(--mut); font-size:.95rem; line-height:1.5;}
+  .stage{position:relative; width:100%; aspect-ratio:16/9; background:#000; border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  .stage iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .bar{display:flex; align-items:center; gap:10px; margin-top:12px; background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:8px 14px 8px 8px; box-shadow:0 10px 30px rgba(0,0,0,.45);}
+  .transport{display:flex; align-items:center; justify-content:center; gap:10px; margin:0 auto; flex:none;}
+  .pbtn{flex:none; width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:#16213a; color:#e9eefb; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+  .pbtn svg{display:block;}
+  .pbtn:hover{background:#1f2d4d;}
+  .pbtn.sm{width:32px; height:32px; font-size:12px;}
+  .meta{min-width:0; flex:1 1 auto;}
+  .meta .t{margin:0; font-size:13.5px; font-weight:700; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .meta .a{margin:0; font-size:11.5px; color:var(--mut); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .cap{margin:0; flex:none; font-size:10.5px; color:var(--mut); text-align:right; line-height:1.3; max-width:150px;}
+  .vbtn{flex:none; width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:#16213a; color:#e9eefb; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0;}
+  .vbtn:hover{background:#1f2d4d;}
+  input[type=range].vol{flex:none; -webkit-appearance:none; appearance:none; width:74px; height:4px; border-radius:2px; background:#26334d; outline:none; cursor:pointer;}
+  input[type=range].vol::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:12px; height:12px; border-radius:50%; background:var(--mint); border:none; }
+  input[type=range].vol::-moz-range-thumb{ width:12px; height:12px; border-radius:50%; background:var(--mint); border:none; }
+  input[type=range].vol::-moz-range-track{ height:4px; border-radius:2px; background:#26334d; }
+  @media (max-width:560px){ .cap{display:none;} input[type=range].vol{width:56px;} }
+  h2{margin:26px 0 4px; font-size:1.05rem; letter-spacing:.05em;}
+  .listNote{margin:0 0 8px; color:var(--mut); font-size:.85rem;}
+  #chanList{list-style:none; margin:0; padding:0;}
+  #chanList li{display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid transparent; border-radius:10px; cursor:pointer;}
+  #chanList li:hover{background:rgba(255,255,255,.04);}
+  #chanList li.now{background:rgba(255,255,255,.06); border-color:var(--line);}
+  #chanList .no{color:var(--mut); font-size:.82rem; width:2em; text-align:right; flex:none;}
+  #chanList .tt{font-weight:600;}
+  #chanList .ta{color:var(--mut); font-size:.9rem;}
+  #chanList .rm{margin-left:auto; flex:none; font-size:.68rem; letter-spacing:.1em; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); white-space:nowrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="homeLink" href="../">← SensiDose</a>
+  <h1><span class="tv">📺</span> VideoDose</h1>
+  <p class="sub">The videos-only channel. Every song below comes with its video — press play and lean back; when one ends, the next one starts. It starts on mute: the first tap or click anywhere turns the sound up.</p>
+
+  <div class="stage"><div id="stagePlayer"></div></div>
+
+  <div class="bar" role="group" aria-label="Channel controls">
+    <div class="transport">
+    <button class="pbtn sm" id="prevBtn" type="button" aria-label="Previous video"><svg data-icon="prev" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M6 5h2.2v14H6zM20 5v14L9.5 12z" fill="#e9eefb"/></svg></button>
+    <button class="pbtn" id="playBtn" type="button" aria-label="Play"><svg data-icon="play" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="#e9eefb"/></svg></button>
+    <button class="pbtn sm" id="nextBtn" type="button" aria-label="Next video"><svg data-icon="next" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M15.8 5H18v14h-2.2zM4 5v14l10.5-7z" fill="#e9eefb"/></svg></button>
+    </div>
+    <div class="meta">
+      <p class="t" id="trkTitle">Loading the channel…</p>
+      <p class="a" id="trkArtist"></p>
+    </div>
+    <p class="cap" id="chanCap"></p>
+    <button class="vbtn" id="volBtn" type="button" aria-label="Sound on"></button>
+    <input class="vol" id="volSlider" type="range" min="0" max="100" step="1" value="80" aria-label="Volume">
+  </div>
+
+  <h2>ON THE CHANNEL</h2>
+  <p class="listNote">The full first-pass set — every catalog track whose title says outright that the upload is a video. Tap any line to play it now.</p>
+  <ol id="chanList"></ol>
+</div>
+
+<script src="../library.js"></script>
+<script src="../random-entry.js"></script>
+<script src="../vh1.js"></script>
+<script>
+/* ================= VideoDose — the videos-only channel =================
+   A lean-back channel over the library's video-flagged tracks.
+   The play order is shuffled fresh on every visit and never opens
+   on the previous visit's first video (see random-entry.js).
+   (the flag and its criteria live in vh1.js). One video at a time,
+   big on the page, minimal chrome; when a video ends the channel
+   moves on by itself, and after the last one it loops back to the
+   first — the set is small on this first pass and the channel
+   treats that as a feature, not a gap.
+
+   Sound follows the house contract, same as the lobby opener and
+   the drift room: browsers block autoplay with sound, so the
+   channel starts MUTED and the first touch anywhere turns it up
+   to the slider's level (80 unless changed). A pause by hand
+   disarms that first-touch swell. Reduced-motion devices get no
+   autoplay — press play.
+
+   The mini player is deliberately NOT on this page: the page is
+   the player, and two audio sources would fight over the room. */
+(function(){
+  var V = window.SENSIDOSE_VH1;
+  if(!V) return;
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var queue = V.buildShuffledQueue(
+    (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? LIBRARY : [],
+    (typeof BLOCKLIST !== 'undefined' && Array.isArray(BLOCKLIST)) ? BLOCKLIST : [],
+    'videodose');
+  window.__vh1Queue = queue;
+
+  var playBtn = document.getElementById('playBtn');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var volBtn = document.getElementById('volBtn');
+  var volSlider = document.getElementById('volSlider');
+  var titleEl = document.getElementById('trkTitle');
+  var artistEl = document.getElementById('trkArtist');
+  var capEl = document.getElementById('chanCap');
+  var listEl = document.getElementById('chanList');
+
+  var idx = queue.length ? 0 : -1, player = null, ready = false;
+  var playing = false, soundOn = false, userStopped = false;
+  var volLevel = 80;
+  if(volSlider) volLevel = Number(volSlider.value) || 80;
+  if(capEl) capEl.textContent = queue.length
+    ? 'videos only · ' + queue.length + (queue.length === 1 ? ' video' : ' videos') + ' · first pass'
+    : 'no flagged videos yet';
+
+  var SVG_ON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#7ee2a8"/><path d="M16.5 8.6a4.4 4.4 0 0 1 0 6.8M19 6a8 8 0 0 12" stroke="#7ee2a8" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  var SVG_OFF = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#9fb0c7"/><path d="M16.5 9.5l5 5m0-5l-5 5" stroke="#9fb0c7" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
+  var SVG_PLAY = '<svg data-icon="play" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="#e9eefb"/></svg>';
+  var SVG_PAUSE = '<svg data-icon="pause" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="#e9eefb"/></svg>';
+  function syncPlayBtn(){ if(playBtn){ playBtn.innerHTML = playing ? SVG_PAUSE : SVG_PLAY; playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play'); } }
+  function syncVolBtn(){
+    if(!volBtn) return;
+    var sounding = soundOn && volLevel > 0;
+    volBtn.innerHTML = sounding ? SVG_ON : SVG_OFF;
+    volBtn.setAttribute('aria-label', sounding ? 'Mute' : 'Sound on');
+  }
+  function roomLabel(key){
+    var parts = String(key || '').split('/');
+    return parts.length > 1 ? parts[1] : (parts[0] || '');
+  }
+  function renderList(){
+    if(!listEl) return;
+    listEl.innerHTML = '';
+    queue.forEach(function(t, i){
+      var li = document.createElement('li');
+      if(i === idx) li.classList.add('now');
+      li.innerHTML = '<span class="no">' + (i + 1) + '.</span><span><span class="tt"></span> <span class="ta"></span></span><span class="rm"></span>';
+      li.querySelector('.tt').textContent = t.title || '';
+      li.querySelector('.ta').textContent = t.artist ? '— ' + t.artist : '';
+      li.querySelector('.rm').textContent = roomLabel(t.room);
+      li.addEventListener('click', function(){ jumpTo(i); });
+      listEl.appendChild(li);
+    });
+  }
+  function markNow(){
+    var t = idx >= 0 ? queue[idx] : null;
+    if(titleEl) titleEl.textContent = t ? (t.title || '') : 'Nothing on the channel yet';
+    if(artistEl) artistEl.textContent = t ? (t.artist || '') : '';
+    if(listEl) Array.prototype.forEach.call(listEl.children, function(li, i){ li.classList.toggle('now', i === idx); });
+  }
+  function soundUp(){
+    if(!ready || !player || soundOn) return;
+    try{ player.unMute(); player.setVolume(volLevel); }catch(e){ return; }
+    soundOn = true; syncVolBtn();
+  }
+  function firstTouch(){
+    if(userStopped || soundOn || !ready || !player) return;
+    var st = -1;
+    try{ st = player.getPlayerState(); }catch(e){}
+    if(st !== 1) return; /* swell in only if it is actually playing */
+    soundUp();
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){
+    window.addEventListener(ev, firstTouch, { passive:true });
+  });
+  function loadCurrent(autoplay){
+    var t = idx >= 0 ? queue[idx] : null;
+    if(!t || !ready || !player) { markNow(); return; }
+    try{
+      if(autoplay) player.loadVideoById(t.youtubeId);
+      else player.cueVideoById(t.youtubeId);
+    }catch(e){}
+    markNow();
+  }
+  function jumpTo(i){
+    if(i < 0 || i >= queue.length) return;
+    idx = i; userStopped = false;
+    loadCurrent(true);
+    soundUp();
+  }
+  function advance(){
+    var n = V.nextIndex(idx, queue.length);
+    if(n < 0) return;
+    idx = n;
+    loadCurrent(true);
+  }
+  function back(){
+    var n = V.prevIndex(idx, queue.length);
+    if(n < 0) return;
+    idx = n; userStopped = false;
+    loadCurrent(true);
+    soundUp();
+  }
+  if(playBtn) playBtn.addEventListener('click', function(){
+    if(!ready || !player) return;
+    if(playing){ userStopped = true; try{ player.pauseVideo(); }catch(e){} }
+    else { userStopped = false; try{ player.playVideo(); }catch(e){} soundUp(); }
+  });
+  if(nextBtn) nextBtn.addEventListener('click', function(){ advance(); soundUp(); });
+  if(prevBtn) prevBtn.addEventListener('click', back);
+  if(volBtn) volBtn.addEventListener('click', function(){
+    if(!ready || !player) return;
+    if(soundOn && volLevel > 0){ try{ player.mute(); }catch(e){} soundOn = false; syncVolBtn(); }
+    else soundUp();
+  });
+  if(volSlider) volSlider.addEventListener('input', function(){
+    volLevel = Number(volSlider.value) || 0;
+    if(!ready || !player){ syncVolBtn(); return; }
+    if(volLevel > 0 && playing && !soundOn) soundUp();
+    else if(soundOn){ try{ player.setVolume(volLevel); }catch(e){} }
+    syncVolBtn();
+  });
+  renderList(); markNow(); syncPlayBtn(); syncVolBtn();
+
+  var prevReady = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function(){
+    if(typeof prevReady === 'function') prevReady();
+    if(!queue.length) return;
+    player = new YT.Player('stagePlayer', {
+      videoId: queue[0].youtubeId,
+      width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      events: {
+        onReady: function(){
+          ready = true;
+          try{ player.mute(); }catch(e){}
+          if(!RM){ try{ player.playVideo(); }catch(e){} }
+          markNow(); syncPlayBtn(); syncVolBtn();
+        },
+        onStateChange: function(e){
+          if(e.data === 1) playing = true;
+          if(e.data === 2) playing = false;
+          if(e.data === 0){ playing = false; advance(); }
+          syncPlayBtn();
+        }
+      }
+    });
+  };
+  var tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  var first = document.getElementsByTagName('script')[0];
+  if(first && first.parentNode) first.parentNode.insertBefore(tag, first);
+  else if(document.head) document.head.appendChild(tag);
+
+  /* test hooks: queue, position and transport, readable headlessly */
+  window.__vh1 = {
+    queue: queue,
+    index: function(){ return idx; },
+    advance: advance,
+    jumpTo: jumpTo,
+    state: function(){ return { playing: playing, soundOn: soundOn, userStopped: userStopped, ready: ready, volLevel: volLevel }; }
+  };
+})();
+</script>
+</body>
+</html>

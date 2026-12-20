@@ -1,4 +1,4 @@
-/* VH1 — headless checks for the videos-only first pass.
+/* VideoDose — headless checks for the videos-only channel.
    Three layers:
      1. DATA — the library's `video: true` flag matches an independent
         reimplementation of the stated mechanical criteria, entry by
@@ -21,7 +21,7 @@ const vm = require('vm');
 
 const ROOT = __dirname;
 const LIBFILE = process.env.VH1_LIB || path.join(ROOT, 'library.js');
-const PAGEFILE = process.env.VH1_PAGE || path.join(ROOT, 'vh1', 'index.html');
+const PAGEFILE = process.env.VH1_PAGE || path.join(ROOT, 'videodose', 'index.html');
 const LOBBYFILE = process.env.VH1_LOBBY || path.join(ROOT, 'index.html');
 const RM = process.env.SENSI_RM === '1';
 
@@ -131,8 +131,9 @@ function makeEl(tag) {
   return el;
 }
 
-function buildWorld() {
+function buildWorld(store) {
   const byId = {};
+  const lsStore = store || new Map();
   const mk = (id, tag) => { const el = makeEl(tag); el.id = id; byId[id] = el; return el; };
   mk('playBtn', 'button'); mk('prevBtn', 'button'); mk('nextBtn', 'button'); mk('volBtn', 'button');
   const slider = mk('volSlider', 'input'); slider.value = '80';
@@ -161,6 +162,11 @@ function buildWorld() {
   };
   const ctx = {
     console, Math, JSON, Date, Set, Map, Array, Object, Number, String, Boolean, RegExp, Error,
+    localStorage: {
+      getItem: k => (lsStore.has(k) ? lsStore.get(k) : null),
+      setItem: (k, v) => lsStore.set(k, String(v)),
+      removeItem: k => lsStore.delete(k)
+    },
     setTimeout: () => 0, clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {},
     document: documentStub,
     navigator: { userAgent: 'test-vh1' },
@@ -175,7 +181,7 @@ function buildWorld() {
   };
   ctx.window = ctx;
   return {
-    ctx, byId, calls, fakePlayer,
+    ctx, byId, calls, fakePlayer, lsStore,
     get playerCfg() { return playerCfg; },
     fireWin(ev, arg) { (winListeners[ev] || []).slice().forEach(fn => fn(arg || { type: ev })); }
   };
@@ -185,12 +191,17 @@ const pageHtml = fs.readFileSync(PAGEFILE, 'utf8');
 console.log('static page');
 ok(!/mini-player(\.js|\.css|-rotation)/.test(pageHtml), 'channel page carries no mini-player module (the page is the player)');
 ok(/aspect-ratio:16\/9/.test(pageHtml), 'the stage presents the video large, 16:9');
+ok(/class="transport"/.test(pageHtml), 'the transport controls sit in a page-laid-out centered cluster');
+ok(/data-icon="play"/.test(pageHtml) && /data-icon="pause"/.test(pageHtml) && /data-icon="prev"/.test(pageHtml) && /data-icon="next"/.test(pageHtml), 'the channel uses the house inline SVG icon set (play, pause, previous, next)');
+ok(!/[⏮⏭▶⏸]/.test(pageHtml), 'no text-glyph transport icons remain — layout never depends on embed-rendered controls');
 ok(/<script src="\.\.\/library\.js"><\/script>/.test(pageHtml) && /<script src="\.\.\/vh1\.js"><\/script>/.test(pageHtml), 'page loads the library and the shared vh1 logic');
+ok(/<script src="\.\.\/random-entry\.js"><\/script>/.test(pageHtml), 'page loads the shared random-entry helper');
 
-function loadWorld() {
-  const w = buildWorld();
+function loadWorld(store) {
+  const w = buildWorld(store);
   vm.createContext(w.ctx);
   vm.runInContext(fs.readFileSync(LIBFILE, 'utf8'), w.ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'random-entry.js'), 'utf8'), w.ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'vh1.js'), 'utf8'), w.ctx);
   const scripts = [];
   pageHtml.replace(/<script>([\s\S]*?)<\/script>/g, (m, body) => { scripts.push(body); return m; });
@@ -203,15 +214,16 @@ const { w, nScripts } = loadWorld();
 ok(nScripts === 1, 'page runs exactly one inline script');
 const H = w.ctx.__vh1 || { queue: [], index: () => -1, jumpTo() {}, state: () => ({}) };
 ok(!!H && Array.isArray(H.queue), 'page exposes its queue for checks');
-ok(H && H.queue.length === queue.length, 'page queue matches the logic queue (' + (H && H.queue.length) + ')');
+ok(H && H.queue.length === queue.length, 'page queue holds the full verified set (' + (H && H.queue.length) + ')');
+ok(H && JSON.stringify(H.queue.map(x => x.youtubeId).sort()) === JSON.stringify(queue.map(x => x.youtubeId).sort()), 'page queue is a permutation of the verified queue — shuffled, nothing added or lost');
 ok(H && H.queue.every(t => t.video === true && !!t.youtubeId), 'page queue contains flagged tracks only');
 ok(w.byId.chanList.children.length === queue.length, 'browse list renders one row per queued video');
 ok(w.byId.chanCap.textContent.indexOf(String(queue.length)) !== -1, 'caption states the set size');
-ok(w.byId.trkTitle.textContent === queue[0].title, 'bar names the first video');
+ok(w.byId.trkTitle.textContent === H.queue[0].title, 'bar names the first video');
 
 if (typeof w.ctx.onYouTubeIframeAPIReady === 'function') w.ctx.onYouTubeIframeAPIReady();
 ok(!!w.playerCfg, 'player is created when the API lands');
-ok(!!w.playerCfg && w.playerCfg.videoId === queue[0].youtubeId, 'player opens on the first queued video');
+ok(!!w.playerCfg && w.playerCfg.videoId === H.queue[0].youtubeId, 'player opens on the first queued video');
 if (w.playerCfg) w.playerCfg.events.onReady();
 const muteAt = w.calls.indexOf('mute');
 ok(muteAt !== -1, 'player is muted before anything else');
@@ -223,14 +235,14 @@ if (!RM) {
   ok(H.state().soundOn === true, 'state records the sound as on after the touch');
   /* end of track → the channel moves on by itself */
   if (w.playerCfg) w.playerCfg.events.onStateChange({ data: 0 });
-  ok(H.index() === 1 && w.calls.includes('load:' + queue[1].youtubeId), 'track end auto-advances to the next video');
+  ok(H.index() === 1 && w.calls.includes('load:' + H.queue[1].youtubeId), 'track end auto-advances to the next video');
   /* wrap-around at the end of the set */
   H.jumpTo(queue.length - 1);
   if (w.playerCfg) w.playerCfg.events.onStateChange({ data: 0 });
   ok(H.index() === 0, 'the set loops: after the last video comes the first');
   /* browse-list jump */
   if (w.byId.chanList.children[2]) w.byId.chanList.children[2].click();
-  ok(H.index() === 2 && w.calls.includes('load:' + queue[2].youtubeId), 'tapping a browse row plays that video now');
+  ok(H.index() === 2 && w.calls.includes('load:' + H.queue[2].youtubeId), 'tapping a browse row plays that video now');
   /* next / previous buttons */
   w.byId.nextBtn.click();
   ok(H.index() === 3, 'next button advances the channel');
@@ -255,6 +267,21 @@ if (!RM) {
   ok(!fresh.calls.includes('unMute'), 'a later touch does not swell the sound over a hand-made pause');
 }
 
+/* ================= randomized entry: no repeat opener ================= */
+console.log('randomized entry');
+{
+  const first = loadWorld();
+  const fq = (first.w.ctx.__vh1 || {}).queue || [];
+  ok(fq.length > 1, 'first visit deals a full channel queue');
+  const second = loadWorld(first.w.lsStore);
+  const sq = (second.w.ctx.__vh1 || {}).queue || [];
+  ok(sq.length === fq.length, 'second visit deals the same-sized queue');
+  ok(sq.length > 1 && fq.length > 1 && sq[0].youtubeId !== fq[0].youtubeId,
+     'the second visit opens on a different video than the first (no repeat opener)');
+  ok(JSON.stringify(sq.map(x => x.youtubeId).sort()) === JSON.stringify(fq.map(x => x.youtubeId).sort()),
+     'both visits hold the same verified set, in a fresh order');
+}
+
 /* ================= room filter wiring ================= */
 console.log('room filter');
 const roomPages = [];
@@ -276,7 +303,11 @@ ok(roomPages.every(([, s]) => s.includes('libVideoFlag')), 'every stash mapping 
 ok(roomPages.every(([, s]) => s.includes('<span class="ph video">VIDEO</span>')), 'flagged rows wear a VIDEO badge');
 
 const lobby = fs.readFileSync(LOBBYFILE, 'utf8');
-ok(/href="vh1\/"/.test(lobby), 'the lobby links the channel');
+ok(/href="videodose\/"/.test(lobby), 'the lobby links the channel');
+ok(!/VH1/.test(lobby), 'the lobby carries no trace of the old channel name');
+const stub = fs.readFileSync(path.join(ROOT, 'vh1', 'index.html'), 'utf8');
+ok(/http-equiv="refresh"/.test(stub) && /\.\.\/videodose\//.test(stub), 'the old route is a redirect stub to the new channel page');
+ok(!/VH1/.test(stub), 'the redirect stub carries no trace of the old channel name');
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);
