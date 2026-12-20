@@ -1317,12 +1317,23 @@ if(reducedMotion){
    is a pure function of (track, phase): pause, stall and hidden
    tabs freeze it with everything else, and the same song rebuilds
    the identical profile every time.
+
+   FORM LAYER (V2.1) — a generative sky around the track. Motes,
+   side ribbons, morphing wireframe forms and a skyline tracing the
+   terrain spline fill the periphery and the sky, all driven by the
+   same beat clock and the track's arc: breathing on the beat,
+   swelling through come-ups, blooming at peaks, settling on
+   calms. It renders before the road surface and never touches the
+   road's geometry or timing — the gameplay legend stays exactly
+   as readable as V2.0 left it. The sampler is a pure function of
+   (track, phase); an adaptive quality step sheds form density
+   under sustained slow frames before anything else gives.
    ===================================================================== */
 const RIDE_LEAD = 4;   /* beats a pulse spends travelling to the rider */
 const ride = {
   on:false, lane:1, laneX:1, pulses:[], score:0, streak:0,
   trackKey:null, mode:'none', bpm:0, nextAt:0, lastPhase:null, terrain:null,
-  est:{ bpm:0, pos:0, at:0 }, raf:0
+  forms:null, lastTs:0, est:{ bpm:0, pos:0, at:0 }, raf:0
 };
 function rideTierColor(trk){
   const acc = (typeof palShift !== 'undefined' && palShift) ? palShift : palCur;
@@ -1454,6 +1465,239 @@ function rideTerrainAt(prof, phaseBeats){
   const frac = Math.max(0, Math.min(1, phaseBeats / prof.totalBeats));
   return { elev:rideTerrainElev(prof, frac), slope:rideTerrainSlope(prof, frac) / prof.totalBeats, frac:frac };
 }
+/* ---------- FORM LAYER (V2.1): the world breathes around the track ----------
+   A generative layer in the periphery and sky of the ride view —
+   drifting motes, side ribbons, morphing wireframe forms and a
+   skyline that traces the terrain spline — driven by the same Pulse
+   beat clock as everything else on the road. It lives AROUND the
+   track, never on it: the draw runs before the road surface and
+   keeps to the sky and the margins, so the road, pulses and rider
+   read exactly as they did without it.
+   Everything visual is a pure function of (track, phase): the build
+   derives every mote, ribbon and form from the track key by hash,
+   and the sampler interpolates smoothly between beats — no jitter,
+   no accumulated state — so pause, stall and hidden tabs freeze
+   the forms with the rest of the ride, and the same song rebuilds
+   the identical sky every time. Intensity follows the arc: forms
+   breathe on the beat envelope, swell through come-ups, bloom in
+   peak sections and settle on calms; the skyline's shape IS the
+   terrain profile around the current position, so each song's ride
+   wears that song's own shape. Estimated mode gets the same layer
+   at low drama, under the same on-screen estimate label. Reduced
+   motion disables the layer entirely — the build returns null.
+   Performance is capped by construction (fixed mote / ribbon /
+   morph counts) and guarded by an adaptive quality step: sustained
+   slow frames shed form density first, and only form density — the
+   track rendering is never touched. */
+const RIDE_FORM_MOTES = 64, RIDE_FORM_MORPHS = 5, RIDE_FORM_RIBBON_PTS = 12;
+function rideFormsTierBase(tier){
+  if(tier === 'peak') return 1;
+  if(tier === 'up') return 0.55;
+  if(tier === 'down') return 0.34;
+  return 0.2;   /* calm */
+}
+function rideFormsBuild(trk){
+  if(!trk || ride.mode === 'none' || reducedMotion) return null;
+  const key = ride.trackKey || trackKeyOf(trk);
+  const est = ride.mode === 'estimated';
+  const fr = n => (rideHash(key + '#forms' + n) % 10000) / 10000;   /* deterministic 0..1 stream */
+  const motes = [];
+  for(let i = 0; i < RIDE_FORM_MOTES; i++){
+    const zone = i % 3;   /* 0 sky · 1 left margin · 2 right margin */
+    const a = fr(i * 4 + 1), b = fr(i * 4 + 2), c = fr(i * 4 + 3), d = fr(i * 4 + 4);
+    motes.push({
+      ax: zone === 0 ? -0.95 + a * 1.9 : (zone === 1 ? -1 + a * 0.42 : 0.58 + a * 0.42),
+      ay: zone === 0 ? 0.03 + b * 0.27 : 0.22 + b * 0.74,
+      size: 0.5 + c * 1.1,
+      drift: 0.05 + d * 0.17,          /* drift cycles per beat — slow on purpose */
+      seed: (i * 2.399) % 6.283 + a * 6.283,
+      spin: (d - 0.5) * 0.06,
+      shape: i % 3
+    });
+  }
+  const morphs = [];
+  const spots = [[-0.72, 0.16], [0.74, 0.13], [-0.38, 0.09], [0.4, 0.2], [0.02, 0.06]];
+  for(let i = 0; i < RIDE_FORM_MORPHS; i++){
+    morphs.push({
+      ax: spots[i][0], ay: spots[i][1],
+      verts: 5 + (i % 3), harm: 2 + (i % 2),
+      r: 0.05 + fr(100 + i) * 0.045,             /* radius, in screen-height units */
+      rot: fr(120 + i) * 6.283, spin: (fr(140 + i) - 0.5) * 0.02,
+      morph: 0.5 + fr(160 + i) * 0.9,            /* vertex wobble cycles per beat */
+      seed: fr(180 + i) * 6.283
+    });
+  }
+  const ribbons = [];
+  for(let i = 0; i < 4; i++){
+    ribbons.push({ side: i < 2 ? -1 : 1, off: i % 2 === 0 ? 0.60 : 0.82, seed: fr(200 + i) * 6.283 });
+  }
+  return {
+    kind: est ? 'estimated' : 'mapped',
+    cap: est ? 0.45 : 1,                          /* estimated: the same layer at low drama */
+    moteScale: est ? 0.7 : 1,
+    motes: motes, morphs: morphs, ribbons: ribbons,
+    quality: 1, ema: 16.7, slow: 0, fast: 0       /* adaptive-quality state (display only) */
+  };
+}
+/* the pure sampler: the whole layer's state at a beat position.
+   Returns null when there is nothing to draw. q is the quality
+   fraction (0..1) and only trims counts — positions never depend
+   on it, so a quality step never makes the sky jump. */
+function rideFormsSample(forms, prof, phase, q){
+  if(!forms || phase === null || phase === undefined) return null;
+  if(q === undefined || q === null) q = forms.quality;
+  q = Math.max(0, Math.min(1, q));
+  const totalBeats = prof && prof.totalBeats ? prof.totalBeats : 640;
+  const frac = Math.max(0, Math.min(1, phase / totalBeats));
+  const beatFrac = phase - Math.floor(phase);
+  const env = beatEnv(beatFrac);
+  let tier = 'calm', energy = 1;
+  if(prof && prof.sections){
+    for(let i = 0; i < prof.sections.length; i++){
+      const s = prof.sections[i];
+      if(frac >= s.from && frac <= s.to){ tier = s.tier; energy = s.energy; break; }
+    }
+  }
+  const eScale = 0.75 + 0.2 * (Math.max(1, Math.min(3, energy)) - 1);
+  const intensity = Math.min(forms.cap, rideFormsTierBase(tier) * eScale) * (0.6 + 0.4 * env);
+  const swell = intensity * env;
+  let bloom = 0, mn = Infinity, mx = -Infinity;
+  if(prof && prof.pts && prof.pts.length > 1){
+    prof.pts.forEach(p => { if(p.e < mn) mn = p.e; if(p.e > mx) mx = p.e; });
+  }
+  if(tier === 'peak' && prof && prof.sections){
+    const s = prof.sections.find(x => x.tier === 'peak');
+    if(s && s.to > s.from){
+      const u = (frac - s.from) / (s.to - s.from);
+      bloom = Math.max(0, Math.min(1, Math.min(u / 0.18, (1 - u) / 0.18, 1)));
+    }
+  }
+  const elevAt = f => (mx > mn) ? (rideTerrainElev(prof, Math.max(0, Math.min(1, f))) - mn) / (mx - mn) : 0.5;
+  const elevN = (mx > mn) ? elevAt(frac) : 0.5;
+  const nM = Math.floor(forms.motes.length * q);
+  const nF = q <= 0 ? 0 : Math.max(1, Math.floor(forms.morphs.length * q));
+  const nR = q <= 0 ? 0 : (q < 0.5 ? 2 : forms.ribbons.length);
+  const motes = [];
+  for(let i = 0; i < nM; i++){
+    const m = forms.motes[i];
+    const w = phase * m.drift * 6.283 + m.seed;
+    motes.push({
+      x: m.ax + Math.sin(w) * 0.03,
+      y: m.ay + Math.cos(w * 0.83 + m.seed) * 0.018 - (m.ay < 0.31 ? elevN * 0.045 : 0),
+      s: m.size * forms.moteScale * (0.65 + 0.7 * swell * (0.5 + 0.5 * Math.sin(m.seed * 3.1))),
+      rot: m.seed + phase * m.spin * 6.283,
+      a: 0.10 + 0.5 * intensity * (0.45 + 0.55 * ((m.seed * 7.7) % 1)),
+      shape: m.shape
+    });
+  }
+  const morphs = [];
+  for(let i = 0; i < nF; i++){
+    const f = forms.morphs[i];
+    const r = f.r * (0.8 + 0.45 * swell + 0.35 * bloom);
+    const verts = [];
+    for(let v = 0; v < f.verts; v++){
+      const ang = f.rot + phase * f.spin * 6.283 + v * 6.283 / f.verts;
+      const wob = 1 + 0.28 * Math.sin(phase * f.morph * 6.283 + f.seed + v * f.harm * 2.094);
+      verts.push({ dx: Math.cos(ang) * r * wob, dy: Math.sin(ang) * r * wob * 0.82 });
+    }
+    morphs.push({ x: f.ax, y: f.ay - elevN * 0.03, r: r, verts: verts, a: 0.10 + 0.30 * intensity + 0.15 * bloom });
+  }
+  const ribbons = [];
+  for(let i = 0; i < nR; i++){
+    const rb = forms.ribbons[i];
+    const pts = [];
+    for(let j = 0; j < RIDE_FORM_RIBBON_PTS; j++){
+      const v = j / (RIDE_FORM_RIBBON_PTS - 1);
+      pts.push({
+        x: rb.side * (rb.off + 0.045 * Math.sin(v * 5.2 - phase * 1.35 + rb.seed) * (0.35 + intensity)),
+        y: 0.14 + v * 0.86
+      });
+    }
+    ribbons.push({ pts: pts, a: 0.08 + 0.22 * intensity });
+  }
+  /* the skyline: the terrain spline's own shape around here,
+     traced across the sky — it morphs as the ride moves */
+  const horizon = [];
+  for(let k = 0; k <= 32; k++) horizon.push(elevAt(frac + (k / 32 - 0.5) * 0.06));
+  return { frac: frac, beatFrac: beatFrac, env: env, tier: tier, intensity: intensity, swell: swell,
+           bloom: bloom, elevN: elevN, quality: q,
+           counts: { motes: motes.length, morphs: morphs.length, ribbons: ribbons.length },
+           motes: motes, morphs: morphs, ribbons: ribbons, horizon: horizon };
+}
+/* adaptive quality: sustained slow frames shed form density —
+   0.6, then 0.35, then off — and a long fast stretch earns it
+   back. Only the layer's counts move; the track is never touched. */
+function rideFormsNoteFrame(forms, dtMs){
+  if(!forms || !(dtMs > 0) || dtMs > 250) return forms ? forms.quality : 0;
+  forms.ema = forms.ema * 0.9 + Math.min(dtMs, 50) * 0.1;
+  if(forms.ema > 24){
+    forms.fast = 0;
+    if(++forms.slow >= 30){
+      forms.slow = 0;
+      forms.quality = forms.quality > 0.99 ? 0.6 : (forms.quality > 0.55 ? 0.35 : 0);
+    }
+  } else if(forms.ema < 15){
+    forms.slow = 0;
+    if(++forms.fast >= 300){
+      forms.fast = 0;
+      forms.quality = forms.quality <= 0 ? 0.35 : (forms.quality < 0.55 ? 0.6 : 1);
+    }
+  } else forms.fast = 0;
+  return forms.quality;
+}
+/* the draw: periphery and sky only, before the road surface */
+function rideDrawForms(g, W, H, cx, horizonY, phase, prof, col, acc){
+  const st = rideFormsSample(ride.forms, prof, phase);
+  if(!st) return;
+  g.globalCompositeOperation = 'lighter';
+  /* the skyline: the terrain spline itself, traced across the sky */
+  g.strokeStyle = rgba(col, 0.05 + 0.16 * st.intensity);
+  g.lineWidth = Math.max(1, H * 0.0016);
+  g.beginPath();
+  st.horizon.forEach((e, k)=>{
+    const x = cx + (k / 32 - 0.5) * W * 1.04;
+    const y = horizonY - H * 0.012 - e * H * 0.05;
+    if(k) g.lineTo(x, y); else g.moveTo(x, y);
+  });
+  g.stroke();
+  /* side ribbons: slow rivers of light in the margins */
+  st.ribbons.forEach(rb=>{
+    g.strokeStyle = rgba(acc[1], rb.a);
+    g.lineWidth = Math.max(1, H * 0.0018);
+    g.beginPath();
+    rb.pts.forEach((p, j)=>{
+      const x = cx + p.x * W * 0.5, y = p.y * H;
+      if(j) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.stroke();
+  });
+  /* morphing wireframe forms in the sky: abstract shapes that
+     breathe on the beat and bloom with the arc */
+  st.morphs.forEach(m=>{
+    const mx = cx + m.x * W * 0.5, my = m.y * H;
+    g.strokeStyle = rgba(col, m.a);
+    g.lineWidth = Math.max(1, H * 0.0016);
+    g.beginPath();
+    m.verts.forEach((v, i)=>{
+      const x = mx + v.dx * H, y = my + v.dy * H;
+      if(i) g.lineTo(x, y); else g.moveTo(x, y);
+    });
+    g.closePath(); g.stroke();
+  });
+  /* motes: small shards drifting in the periphery */
+  st.motes.forEach(m=>{
+    const x = cx + m.x * W * 0.5, y = m.y * H, s = m.s * H * 0.006;
+    g.save(); g.translate(x, y); g.rotate(m.rot);
+    g.fillStyle = rgba(acc[3], m.a);
+    g.beginPath();
+    if(m.shape === 1){ g.moveTo(0, -s); g.lineTo(s * 0.8, s); g.lineTo(-s * 0.8, s); }
+    else if(m.shape === 2){ g.moveTo(-s, 0); g.lineTo(s, 0); }
+    else { g.moveTo(0, -s); g.lineTo(s, 0); g.lineTo(0, s); g.lineTo(-s, 0); }
+    g.closePath(); g.fill();
+    g.restore();
+  });
+  g.globalCompositeOperation = 'source-over';
+}
 /* the estimate anchor: pulseAnchorRefresh's pattern, estimate-only */
 function rideClockRefresh(){
   if(ride.mode !== 'estimated') return;
@@ -1480,6 +1724,7 @@ function rideBind(){
   ride.bpm = ride.mode==='mapped' ? (trk.bpm || 0) : (ride.mode==='estimated' ? (trk.bpmEstimate || 0) : 0);
   ride.pulses = []; ride.nextAt = 0; ride.lastPhase = null;
   ride.terrain = rideTerrainBuild(trk);
+  ride.forms = rideFormsBuild(trk);
   rideClockRefresh();
   const m = $('#rideMode');
   if(m) m.textContent = ride.mode==='estimated' ? 'ESTIMATED TEMPO — NOT BEAT-MAPPED' : (ride.mode==='mapped' ? 'BEAT-MAPPED · TRUE SYNC' : '');
@@ -1496,7 +1741,7 @@ function rideSet(on){
     if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
     ride.raf = requestAnimationFrame(rideFrame);
   } else {
-    ride.on = false; ride.pulses = []; ride.lastPhase = null; ride.terrain = null;
+    ride.on = false; ride.pulses = []; ride.lastPhase = null; ride.terrain = null; ride.forms = null; ride.lastTs = 0;
     if(el){ el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
     if(btn){ btn.textContent = '🏍️ Ride this track'; btn.setAttribute('aria-pressed', 'false'); }
     if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
@@ -1528,6 +1773,10 @@ function rideSyncUI(){
 function rideFrame(ts){
   if(!ride.on) return;
   ride.raf = requestAnimationFrame(rideFrame);
+  /* the form layer's adaptive quality reads real frame times;
+     everything else on the road stays a function of the beat clock */
+  if(ride.forms && ride.lastTs && ts > ride.lastTs) rideFormsNoteFrame(ride.forms, ts - ride.lastTs);
+  if(ts) ride.lastTs = ts;
   if(ride.mode === 'estimated') rideClockRefresh();
   const phase = ridePhaseNow();
   if(phase !== null){
@@ -1605,6 +1854,9 @@ function rideDraw(phase){
   const rg = g.createRadialGradient(cx, horizon, 0, cx, horizon, H * 0.78);
   rg.addColorStop(0, rgba(col, .06 + .20 * swell)); rg.addColorStop(1, rgba(col, 0));
   g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  /* FORM LAYER (V2.1): the generative sky — drawn before the road
+     surface so the track always renders over it, never under it */
+  if(ride.forms) rideDrawForms(g, W, H, cx, horizon, phase, prof, col, acc);
   g.globalCompositeOperation = 'lighter';
   /* road surface: a ribbon over the terrain, sampled every half
      beat so the far edge can crest and drop with the song's shape */
