@@ -1,4 +1,4 @@
-/* VH1 — headless checks for the videos-only first pass.
+/* VideoDose — headless checks for the videos-only channel.
    Three layers:
      1. DATA — the library's `video: true` flag matches an independent
         reimplementation of the stated mechanical criteria, entry by
@@ -21,7 +21,7 @@ const vm = require('vm');
 
 const ROOT = __dirname;
 const LIBFILE = process.env.VH1_LIB || path.join(ROOT, 'library.js');
-const PAGEFILE = process.env.VH1_PAGE || path.join(ROOT, 'vh1', 'index.html');
+const PAGEFILE = process.env.VH1_PAGE || path.join(ROOT, 'videodose', 'index.html');
 const LOBBYFILE = process.env.VH1_LOBBY || path.join(ROOT, 'index.html');
 const RM = process.env.SENSI_RM === '1';
 
@@ -276,7 +276,11 @@ ok(roomPages.every(([, s]) => s.includes('libVideoFlag')), 'every stash mapping 
 ok(roomPages.every(([, s]) => s.includes('<span class="ph video">VIDEO</span>')), 'flagged rows wear a VIDEO badge');
 
 const lobby = fs.readFileSync(LOBBYFILE, 'utf8');
-ok(/href="vh1\/"/.test(lobby), 'the lobby links the channel');
+ok(/href="videodose\/"/.test(lobby), 'the lobby links the channel');
+ok(!/VH1/.test(lobby), 'the lobby carries no trace of the old channel name');
+const stub = fs.readFileSync(path.join(ROOT, 'vh1', 'index.html'), 'utf8');
+ok(/http-equiv="refresh"/.test(stub) && /\.\.\/videodose\//.test(stub), 'the old route is a redirect stub to the new channel page');
+ok(!/VH1/.test(stub), 'the redirect stub carries no trace of the old channel name');
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

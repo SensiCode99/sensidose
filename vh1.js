@@ -1,8 +1,8 @@
 /* =====================================================================
-   SENSIDOSE — VH1 (videos only)
+   SENSIDOSE — VideoDose (videos only)
    =====================================================================
    The shared logic for the videos-only surfaces: the "Videos only"
-   filter on the room track lists and the VH1 channel page, which
+   filter on the room track lists and the VideoDose channel page, which
    plays the flagged videos back to back like a music-video channel.
 
    A track joins the channel when the library carries `video: true`
