@@ -4,9 +4,13 @@
    machine: bar (muted autoplay, first-touch swell, pause disarm,
    next-on-end) -> ✕ -> sad panda -> ask (smiling panda + bubble)
    -> click elsewhere (sad again) -> bubble click (bar back, sound
-   on). Also covers the session-persisted dismissal and the
-   reduced-motion contract, and checks that the target pages carry
-   the module while the excluded pages do not. */
+   on). Also covers the volume control (default swell, slider,
+   speaker toggle, session persistence, the panda cycle), the
+   visual panel (open/close, beat-map vs estimated drive, pause /
+   hidden freeze, reduced-motion still frame), the session-
+   persisted dismissal and the reduced-motion contract, and checks
+   that the target pages carry the module while the excluded pages
+   do not. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -23,6 +27,23 @@ function ok(cond, name) {
 }
 
 /* ---------------- fake DOM ---------------- */
+function makeCtx() {
+  const calls = [];
+  const grad = { addColorStop() {} };
+  return {
+    calls, fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1,
+    save() {}, restore() {},
+    beginPath() { calls.push('beginPath'); },
+    moveTo() {}, lineTo() {},
+    stroke() { calls.push('stroke'); },
+    fill() { calls.push('fill'); },
+    arc() { calls.push('arc'); },
+    fillRect() { calls.push('fillRect'); },
+    clearRect() {},
+    createLinearGradient() { return grad; },
+    createRadialGradient() { return grad; }
+  };
+}
 class El {
   constructor(tag) {
     this.tagName = String(tag || 'div').toUpperCase();
@@ -74,6 +95,7 @@ class El {
     if (!ev.preventDefault) ev.preventDefault = () => {};
     (this._handlers[type] || []).slice().forEach(fn => fn(ev));
   }
+  getContext() { if (!this._ctx) this._ctx = makeCtx(); return this._ctx; }
 }
 function walk(el, pred, out) {
   out = out || [];
@@ -86,7 +108,7 @@ function byClass(root, cls) { return walk(root, e => e.classList && e.classList.
 /* ---------------- fake YouTube API ---------------- */
 function makeYT(log, players) {
   function Player(id, opts) {
-    this.id = id; this.opts = opts; this._state = -1;
+    this.id = id; this.opts = opts; this._state = -1; this._time = 0;
     players.push(this);
     log.push('new Player ' + opts.videoId);
   }
@@ -99,6 +121,7 @@ function makeYT(log, players) {
   Player.prototype.destroy = function () { log.push('destroy'); };
   Player.prototype.loadVideoById = function (id) { log.push('loadVideoById ' + id); this._state = -1; };
   Player.prototype.getPlayerState = function () { return this._state; };
+  Player.prototype.getCurrentTime = function () { return this._time || 0; };
   return { Player };
 }
 
@@ -111,10 +134,12 @@ function loadPlayer(opts) {
   documentStub.body = body;
   documentStub.head = head;
   documentStub.fullscreenElement = null;
+  documentStub.hidden = false;
   documentStub.createElement = tag => new El(tag);
   documentStub.getElementsByTagName = () => [];
   const store = new Map(Object.entries(opts.storage || {}));
   const dispatched = [];
+  const rafQueue = [];
   const sandbox = {
     console,
     CustomEvent: class { constructor(type) { this.type = type; } },
@@ -126,6 +151,8 @@ function loadPlayer(opts) {
       removeItem: k => store.delete(k)
     },
     matchMedia: q => ({ matches: !!opts.reducedMotion, media: q }),
+    requestAnimationFrame(cb) { rafQueue.push(cb); return rafQueue.length; },
+    cancelAnimationFrame() {},
     _handlers: {},
     addEventListener(type, fn) { (this._handlers[type] = this._handlers[type] || []).push(fn); },
     removeEventListener() {},
@@ -139,8 +166,10 @@ function loadPlayer(opts) {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'mini-player-rotation.js'), 'utf8'), sandbox);
+  if (opts.miniRotation) sandbox.SENSIDOSE_MINI_ROTATION = opts.miniRotation;
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'mini-player.js'), 'utf8'), sandbox);
   return { sandbox, document: documentStub, body, log, players, store, dispatched,
+           pump(n) { for (let i = 0; i < (n || 1); i++) { rafQueue.splice(0).forEach(cb => cb(0)); } },
            apiReady() { sandbox.YT = makeYT(log, players); sandbox.onYouTubeIframeAPIReady(); } };
 }
 
@@ -226,6 +255,174 @@ console.log('scenario: audio ownership shared with a primary player');
   const at = s.log.length;
   s.sandbox.fire('sensidose:primary-sound');
   ok(s.log.slice(at).includes('pauseVideo'), 'the bar yields when the primary player claims the audio');
+}
+
+/* =============== scenario 1c: volume =============== */
+console.log('scenario: volume control');
+{
+  const s = loadPlayer();
+  s.apiReady();
+  const p = s.players[0];
+  p.opts.events.onReady();
+  p.opts.events.onStateChange({ data: 1 });
+  const slider = byClass(s.body, 'sdm-vol-slider')[0];
+  ok(!!slider, 'the bar carries a volume slider');
+  ok(Number(slider.value) === 80, 'the slider starts at the house default 80');
+  s.sandbox.fire('pointerdown');
+  ok(s.log.includes('setVolume 80'), 'the first-touch swell rises to the default before the slider is touched');
+
+  slider.value = '45';
+  slider.fire('input');
+  ok(s.log.includes('setVolume 45'), 'dragging the slider sets the player volume');
+  const saved = JSON.parse(s.store.get('sensidose-mini-player-volume') || '{}');
+  ok(saved.v === 45 && saved.set === true, 'the chosen level is kept for the session');
+
+  const volBtn = byClass(s.body, 'sdm-vol-btn')[0];
+  let at = s.log.length;
+  volBtn.fire('click');
+  ok(s.log.slice(at).includes('mute'), 'the speaker toggle mutes');
+  at = s.log.length;
+  volBtn.fire('click');
+  const seg = s.log.slice(at);
+  ok(seg.includes('unMute') && seg.includes('setVolume 45') && !seg.includes('setVolume 80'),
+     'the speaker toggle restores sound at the chosen level, not the default');
+
+  byClass(s.body, 'sdm-close')[0].fire('click');
+  byClass(s.body, 'sdm-panda')[0].fire('click');
+  byClass(s.body, 'sdm-bubble')[0].fire('click');
+  const p2 = s.players[s.players.length - 1];
+  at = s.log.length;
+  p2.opts.events.onReady();
+  const seg2 = s.log.slice(at);
+  ok(seg2.includes('setVolume 45') && !seg2.includes('setVolume 80'),
+     'the chosen level survives the panda dismiss/restore cycle');
+  ok(Number(byClass(s.body, 'sdm-vol-slider')[0].value) === 45,
+     'the restored bar shows the chosen level on the slider');
+}
+console.log('scenario: volume remembered from earlier in the session');
+{
+  const s = loadPlayer({ storage: { 'sensidose-mini-player-volume': JSON.stringify({ v: 30, set: true }) } });
+  s.apiReady();
+  s.players[0].opts.events.onReady();
+  s.players[0].opts.events.onStateChange({ data: 1 });
+  s.sandbox.fire('pointerdown');
+  ok(s.log.includes('setVolume 30') && !s.log.includes('setVolume 80'),
+     'a level chosen earlier in the session is the swell target on the next page');
+  ok(Number(byClass(s.body, 'sdm-vol-slider')[0].value) === 30,
+     'the slider opens at the remembered level');
+}
+
+/* =============== scenario 1d: the visual panel =============== */
+console.log('scenario: visual panel — beat-mapped drive');
+{
+  const s = loadPlayer({ miniRotation: [{ videoId: 'Kpm1l0HfkV0', title: 'Resynthesis', artist: 'Max Cooper', bpm: 120, beatOffset: 0 }] });
+  s.apiReady();
+  const p = s.players[0];
+  p.opts.events.onReady();
+  p.opts.events.onStateChange({ data: 1 });
+  const vizBtn = byClass(s.body, 'sdm-viz-btn')[0];
+  ok(!!vizBtn, 'the bar carries a visual toggle');
+  vizBtn.fire('click');
+  const panel = byClass(s.body, 'sdm-viz')[0];
+  ok(!!panel && panel.style.display === 'block', 'the visual panel opens above the bar');
+  const canvas = walk(panel, e => e.tagName === 'CANVAS')[0];
+  ok(!!canvas && canvas.width === 280 && canvas.height === 280, 'the panel holds a 280px square canvas');
+  p._time = 10;
+  s.pump(3);
+  ok(panel._viz && panel._viz.drive === 'beat' && panel._viz.bpm === 120,
+     'a beat-mapped track drives the visual from its beat map');
+  ok(Math.abs(panel._viz.beat - 20) < 1e-9, 'the beat phase tracks the song position (10s at 120bpm is beat 20)');
+  ok(panel._viz.frames >= 3, 'frames draw while the track plays');
+  ok(byClass(panel, 'sdm-viz-cap')[0].textContent.includes('beat map'), 'the panel labels the beat-map drive');
+
+  p.opts.events.onStateChange({ data: 2 });
+  const beatAtPause = panel._viz.beat;
+  s.pump(3);
+  ok(panel._viz.beat === beatAtPause, 'the visual freezes when playback pauses');
+
+  p._time = 12.5;
+  p.opts.events.onStateChange({ data: 1 });
+  s.pump(2);
+  ok(Math.abs(panel._viz.beat - 25) < 1e-9, 'the visual resumes on the beat clock');
+
+  s.document.hidden = true;
+  const framesBeforeHide = panel._viz.frames;
+  s.pump(2);
+  ok(panel._viz.frames === framesBeforeHide, 'the visual freezes while the page is hidden');
+  s.document.hidden = false;
+
+  vizBtn.fire('click');
+  ok(panel.style.display === 'none', 'the toggle closes the panel');
+  const framesAtClose = panel._viz.frames;
+  s.pump(3);
+  ok(panel._viz.frames === framesAtClose, 'closing the panel stops the visual loop');
+}
+console.log('scenario: visual panel — estimated drive');
+{
+  const s = loadPlayer({ miniRotation: [{ videoId: 'x5faT66jmG4', title: 'In Motion', artist: 'Trent Reznor & Atticus Ross', bpmEstimate: 124 }] });
+  s.apiReady();
+  const p = s.players[0];
+  p.opts.events.onReady();
+  p.opts.events.onStateChange({ data: 1 });
+  byClass(s.body, 'sdm-viz-btn')[0].fire('click');
+  const panel = byClass(s.body, 'sdm-viz')[0];
+  p._time = 30;
+  s.pump(2);
+  ok(panel._viz.drive === 'estimated' && panel._viz.bpm === 124,
+     'an unmapped track flows at the estimated tempo from the rotation data');
+  ok(Math.abs(panel._viz.beat - 62) < 1e-9, 'the estimated phase tracks position (30s at 124bpm is beat 62)');
+  ok(byClass(panel, 'sdm-viz-cap')[0].textContent.includes('estimated tempo'),
+     'the panel labels the estimated drive');
+}
+console.log('scenario: visual panel — no tempo data');
+{
+  const s = loadPlayer({ miniRotation: [{ videoId: 'Tx9zMFodNtA', title: 'Innerbloom', artist: 'RÜFÜS DU SOL' }] });
+  s.apiReady();
+  const p = s.players[0];
+  p.opts.events.onReady();
+  p.opts.events.onStateChange({ data: 1 });
+  byClass(s.body, 'sdm-viz-btn')[0].fire('click');
+  const panel = byClass(s.body, 'sdm-viz')[0];
+  s.pump(2);
+  ok(panel._viz.drive === 'estimated' && panel._viz.bpm === 100,
+     'a track with no tempo data falls back to a gentle estimated flow');
+}
+console.log('scenario: visual panel — reduced motion');
+{
+  const s = loadPlayer({ reducedMotion: true,
+    miniRotation: [{ videoId: 'Kpm1l0HfkV0', title: 'Resynthesis', artist: 'Max Cooper', bpm: 120, beatOffset: 0 }] });
+  s.apiReady();
+  s.players[0].opts.events.onReady();
+  byClass(s.body, 'sdm-viz-btn')[0].fire('click');
+  const panel = byClass(s.body, 'sdm-viz')[0];
+  ok(!!panel && panel.style.display === 'block', 'the panel still opens under reduced motion');
+  ok(panel._viz.frames === 1, 'reduced motion draws a single still frame');
+  s.pump(4);
+  ok(panel._viz.frames === 1, 'no animation loop runs under reduced motion');
+}
+console.log('scenario: visual panel — panda regression');
+{
+  const s = loadPlayer();
+  s.apiReady();
+  const p = s.players[0];
+  p.opts.events.onReady();
+  p.opts.events.onStateChange({ data: 1 });
+  byClass(s.body, 'sdm-viz-btn')[0].fire('click');
+  ok(byClass(s.body, 'sdm-viz').length === 1, 'the panel is up before dismissal');
+  byClass(s.body, 'sdm-close')[0].fire('click');
+  ok(byClass(s.body, 'sdm-viz').length === 0 && byClass(s.body, 'sdm-panda').length === 1,
+     'dismissal takes the panel down with the bar; the panda remains');
+  byClass(s.body, 'sdm-panda')[0].fire('click');
+  byClass(s.body, 'sdm-bubble')[0].fire('click');
+  ok(byClass(s.body, 'sdm-bar').length === 1 && byClass(s.body, 'sdm-viz').length === 0,
+     'restore brings the bar back with the panel closed');
+}
+console.log('scenario: stylesheet guards');
+{
+  const css = fs.readFileSync(path.join(ROOT, 'mini-player.css'), 'utf8');
+  ok(/\.sdm-viz\s*\{[^}]*min\(280px, calc\(100vw/.test(css),
+     'the visual panel never exceeds the viewport width');
+  ok(css.includes('.sdm-vol-slider'), 'the stylesheet carries the volume slider');
 }
 
 /* =============== scenario 2: session-persisted dismissal =============== */
