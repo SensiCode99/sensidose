@@ -151,6 +151,24 @@
     text-shadow:0 2px 24px rgba(0,0,0,.8); text-transform:lowercase;
   }
   body.saver #saverName{opacity:.55;}
+  /* ---------- The Ride (Pulse V2): a beat-clock overlay ---------- */
+  #ride{position:fixed; inset:0; z-index:4; display:none; pointer-events:none; transition:opacity .9s ease;}
+  #ride.on{display:block;}
+  body.saver #ride{opacity:0;}
+  #rideCv{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  #rideHud{
+    position:absolute; top:14px; left:16px; color:var(--txt); pointer-events:none;
+    font-size:.85rem; letter-spacing:.14em; font-weight:700; text-shadow:0 2px 14px rgba(0,0,0,.85);
+  }
+  #rideHud .rmode{display:block; margin-top:4px; font-size:.66rem; letter-spacing:.1em; color:var(--mut); font-weight:600;}
+  .ridePad{
+    position:absolute; bottom:9vh; width:76px; height:76px; border-radius:50%;
+    border:1px solid var(--line); background:rgba(13,20,32,.55); color:var(--txt);
+    display:flex; align-items:center; justify-content:center; font-size:1.4rem;
+    pointer-events:auto; user-select:none; -webkit-user-select:none; touch-action:manipulation; cursor:pointer;
+  }
+  #ridePadL{left:14px;} #ridePadR{right:14px;}
+  #rideNote{color:var(--mut); font-size:.85rem; margin:0;}
   /* ---------- party ---------- */
   #partyBar{display:none; margin-top:14px; border:1px dashed var(--acc); border-radius:14px; padding:12px 14px; background:rgba(0,0,0,.3);}
   #partyBar.on{display:block;}
@@ -287,6 +305,7 @@
         <button class="cbtn" id="fsBtn" type="button">⛶ Go full screen — commit to the trip</button>
         <button class="cbtn" id="saverBtn" type="button" style="display:none">🌌 Screensaver — just the visuals</button>
         <button class="cbtn" id="breathBtn" type="button" style="display:none">🫧 Breathe with me</button>
+        <button class="cbtn" id="rideBtn" type="button" style="display:none" aria-pressed="false">🏍️ Ride this track</button>
         <div class="poison" role="group" aria-label="Pick your poison">
           <span class="poison-label">Pick your poison:</span>
           <button class="cbtn plat on" id="platYt" type="button">▶ YouTube</button>
@@ -295,6 +314,7 @@
         <button class="cbtn" id="partyBtn" type="button">🎉 Start a Listening Party</button>
         <button class="cbtn" id="stashBtn" type="button">♥ Your Stash</button>
       </div>
+      <p id="rideNote" style="display:none"></p>
       <div class="switchrow">
         <input type="checkbox" id="sitterToggle" checked>
         <label for="sitterToggle">Trip sitter — gentle check-ins while you listen</label>
@@ -337,6 +357,12 @@
   </footer>
 </div>
 
+<div id="ride" aria-hidden="true">
+  <canvas id="rideCv"></canvas>
+  <div id="rideHud"><span id="rideScore">SCORE 0</span> · <span id="rideStreak">STREAK 0</span><span class="rmode" id="rideMode"></span></div>
+  <div class="ridePad" id="ridePadL" role="button" aria-label="Steer left">◀</div>
+  <div class="ridePad" id="ridePadR" role="button" aria-label="Steer right">▶</div>
+</div>
 <div id="saverName" aria-hidden="true"></div>
 <div id="sitter"><span class="who">trip sitter</span><span id="sitterText"></span></div>
 <div id="toasts" aria-live="polite"></div>
@@ -349,7 +375,7 @@
 
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="../../library.js"></script>
-<script>window.PAGE = {"room":"ecstasy/dance","trackKey":"ecstasy/dance","path":"ecstasy/dance/","pulse":true};</script>
+<script>window.PAGE = {"room":"ecstasy/dance","trackKey":"ecstasy/dance","path":"ecstasy/dance/","pulse":true,"ride":true};</script>
 <script>
 /* ================= PULSE V1 — shared globals =================
    Declared here, in the page's first script, because the player,
@@ -360,6 +386,11 @@
    in the visuals script for how it is kept honest. */
 const PULSE_ON = !!((typeof window !== 'undefined') && window.PAGE && window.PAGE.pulse);
 const beatAnchor = { bpm:0, offset:0, pos:0, at:0 };
+/* THE RIDE (Pulse V2) switches on the same way — the generator sets
+   ride:true on a page's config; the Ride module at the end of the
+   visuals script reads it. Declared here because it, like PULSE_ON,
+   is page identity, not module state. */
+const RIDE_ON = !!((typeof window !== 'undefined') && window.PAGE && window.PAGE.ride);
 /* ================= DATA =================
    Every video ID in library.js was verified by fetching its YouTube watch page
    and confirming the page title matches the track. */
@@ -403,7 +434,7 @@ function roomTracks(key){
     const frac = n<=1 ? .5 : i/(n-1);
     const phase = frac < .34 ? 'up' : (frac > .72 ? 'down' : 'peak');
     const energy = Math.max(1, Math.min(3, Math.round(1 + 2*(1 - Math.abs(frac-.5)*2))));
-    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i, bpm:t.bpm || 0, beatOffset:(typeof t.beatOffset==='number' ? t.beatOffset : 0) };
+    return { title:t.title, artist:t.artist, id:t.youtubeId || null, spotify:t.spotifyId || null, energy:energy, phase:phase, orig:i, bpm:t.bpm || 0, beatOffset:(typeof t.beatOffset==='number' ? t.beatOffset : 0), bpmEstimate:(typeof t.bpmEstimate==='number' ? t.bpmEstimate : 0) };
   });
 }
 /* a track's identity across platforms: its YouTube ID, or sp:<spotifyId> */
@@ -1011,6 +1042,16 @@ function heartbeat(t){
    visuals script and reads them at load time. */
 let pulseBeat = 0;      /* the one beat signal (0..1) every mode reads */
 let pulseAmp = 0;       /* 1 = Pulse drives the modes · 0 = legacy feel */
+/* THE PULSE CLOCK INTERFACE — what modules (the Ride) bind to.
+   beatPhase is the song's position in BEATS (float), republished by
+   pulseTick every frame from the one anchor math above; null when
+   there is no song position to speak of (paused, or Pulse off).
+   beatPhaseMapped is true ONLY when that phase derives from a
+   verified beat map — the room-tempo fallback also fills beatPhase
+   (the visuals want it) but flags itself false, so no module can
+   mistake room tempo for song sync. */
+let beatPhase = null;
+let beatPhaseMapped = false;
 let pulseHueDeg = 0;    /* palette hue drift across a 4-bar phrase */
 let palShift = null;    /* hue-shifted palette copy for accent colors */
 function shiftHue(c, deg){
@@ -1028,12 +1069,13 @@ function shiftHue(c, deg){
   return [Math.round((rgb[0]+m)*255), Math.round((rgb[1]+m)*255), Math.round((rgb[2]+m)*255)];
 }
 function pulseTick(t, ts){
-  if(!PULSE_ON){ pulseBeat = heartbeat(t); pulseAmp = 0; palShift = palCur; return; }
+  if(!PULSE_ON){ pulseBeat = heartbeat(t); pulseAmp = 0; palShift = palCur; beatPhase = null; beatPhaseMapped = false; return; }
   pulseAmp = 1;
-  let phase = null;
+  let phase = null, mapped = false;
   if(beatAnchor.bpm > 0 && typeof state !== 'undefined' && state.playing){
     const pos = beatAnchor.pos + (ts - beatAnchor.at)/1000;
     phase = (pos - beatAnchor.offset) * beatAnchor.bpm / 60;
+    mapped = true;
   }
   if(phase === null){
     if(typeof state !== 'undefined' && state.playing){
@@ -1041,9 +1083,11 @@ function pulseTick(t, ts){
     } else {
       pulseBeat *= 0.94;                  /* paused: the beat settles, no flashing */
       palShift = palCur;
+      beatPhase = null; beatPhaseMapped = false;
       return;
     }
   }
+  beatPhase = phase; beatPhaseMapped = mapped;
   pulseBeat = beatEnv(phase - Math.floor(phase));
   /* color itself moves with the music: hue drifts across each 4-bar
      phrase (16 beats) and swings back — a slow tide, not a strobe */
@@ -1219,6 +1263,270 @@ if(reducedMotion){
   bctx.fillStyle=g; bctx.fillRect(0,0,BW,BH);
 } else {
   requestAnimationFrame(frame);
+}
+</script>
+<script>
+/* =====================================================================
+   THE RIDE — Pulse V2, first slice (Audiosurf inside SensiDose).
+   A REUSABLE module, not a dance-page hack: it binds to the Pulse
+   clock interface (beatAnchor + the beatPhase/beatPhaseMapped pair
+   pulseTick publishes) and to the room page's public surface (state,
+   currentTrack, stageMode, the YouTube player). Any room page whose
+   config carries ride:true gets this same ride; tonight the
+   generator flags the dance room only. The visuals are drawn on
+   their own canvas over the room's living background — three lanes
+   in perspective, beat bars rolling down the road, tier-colored
+   pulses that swell on peak sections, glow capped well under
+   photosensitivity limits, and reduced-motion keeps the whole
+   module off.
+
+   SYNC HONESTY — the same rule Pulse lives by. A beat-MAPPED track
+   drives the ride off the real beat clock: true sync. An UNMAPPED
+   track whose catalog entry carries a published-tempo ESTIMATE
+   (bpmEstimate — the readings scattered, so it is an estimate,
+   never a map) runs on its own estimate anchor below, labelled on
+   screen the whole ride: "estimated tempo — not beat-mapped". The
+   estimate anchor mirrors pulseAnchorRefresh's pattern but is kept
+   strictly separate — an estimate can never leak into Pulse's real
+   clock, and Pulse never reads bpmEstimate at all. No map and no
+   estimate → the ride stays off and says why.
+
+   FREEZE RULE: pulses are pure functions of playback position, so
+   pausing the song (or the player stalling, or the tab hiding and
+   throttling the player) freezes the track mid-flight; a phase jump
+   (seek, stall, tab return) resyncs the road instead of judging a
+   screenful of phantom misses. Score + streak live in memory only —
+   a toy for this session, never stored.
+   ===================================================================== */
+const RIDE_LEAD = 4;   /* beats a pulse spends travelling to the rider */
+const ride = {
+  on:false, lane:1, laneX:1, pulses:[], score:0, streak:0,
+  trackKey:null, mode:'none', bpm:0, nextAt:0, lastPhase:null,
+  est:{ bpm:0, pos:0, at:0 }, raf:0
+};
+function rideTierColor(trk){
+  const acc = (typeof palShift !== 'undefined' && palShift) ? palShift : palCur;
+  if(!trk) return acc[2];
+  return trk.phase==='peak' ? acc[2] : (trk.phase==='up' ? acc[3] : acc[1]);
+}
+function rideModeFor(trk){
+  if(!RIDE_ON || reducedMotion) return 'none';
+  if(!trk || stageMode!=='youtube') return 'none';
+  if(trk.bpm > 0) return 'mapped';
+  if(trk.bpmEstimate > 0) return 'estimated';
+  return 'none';
+}
+function rideHash(s){ let h = 2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
+/* deterministic per (track, beat): same song, same ride, every time */
+function rideLaneFor(at, key){ return rideHash((key || '') + '@' + at.toFixed(2)) % 3; }
+/* the estimate anchor: pulseAnchorRefresh's pattern, estimate-only */
+function rideClockRefresh(){
+  if(ride.mode !== 'estimated') return;
+  const trk = currentTrack();
+  if(trk && state.playing && ytReady && ytPlayer && ytPlayer.getCurrentTime){
+    try{ ride.est.bpm = trk.bpmEstimate || 0; ride.est.pos = ytPlayer.getCurrentTime() || 0; ride.est.at = performance.now(); return; }catch(e){}
+  }
+  ride.est.bpm = 0;
+}
+function ridePhaseNow(){
+  if(ride.mode === 'mapped') return beatPhaseMapped ? beatPhase : null;
+  if(ride.mode === 'estimated'){
+    if(!state.playing) return ride.lastPhase;      /* paused: frozen with the music */
+    if(!ride.est.bpm) return ride.lastPhase;
+    const pos = ride.est.pos + (performance.now() - ride.est.at)/1000;
+    return pos * ride.est.bpm / 60;
+  }
+  return null;
+}
+function rideBind(){
+  const trk = currentTrack();
+  ride.trackKey = trk ? trackKeyOf(trk) : null;
+  ride.mode = rideModeFor(trk);
+  ride.bpm = ride.mode==='mapped' ? (trk.bpm || 0) : (ride.mode==='estimated' ? (trk.bpmEstimate || 0) : 0);
+  ride.pulses = []; ride.nextAt = 0; ride.lastPhase = null;
+  rideClockRefresh();
+  const m = $('#rideMode');
+  if(m) m.textContent = ride.mode==='estimated' ? 'ESTIMATED TEMPO — NOT BEAT-MAPPED' : (ride.mode==='mapped' ? 'BEAT-MAPPED · TRUE SYNC' : '');
+}
+function rideSet(on){
+  const btn = $('#rideBtn'), el = $('#ride');
+  if(on){
+    if(rideModeFor(currentTrack()) === 'none'){ rideSyncUI(); return; }
+    rideBind();
+    ride.on = true;
+    if(el){ el.classList.add('on'); el.setAttribute('aria-hidden', 'false'); }
+    if(btn){ btn.textContent = '🏍️ Riding — tap to stop'; btn.setAttribute('aria-pressed', 'true'); }
+    rideResize();
+    if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
+    ride.raf = requestAnimationFrame(rideFrame);
+  } else {
+    ride.on = false; ride.pulses = []; ride.lastPhase = null;
+    if(el){ el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
+    if(btn){ btn.textContent = '🏍️ Ride this track'; btn.setAttribute('aria-pressed', 'false'); }
+    if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
+  }
+  rideSyncUI();
+}
+function rideSteer(d){ ride.lane = Math.max(0, Math.min(2, ride.lane + d)); }
+function rideSyncUI(){
+  if(!RIDE_ON) return;
+  const btn = $('#rideBtn'), note = $('#rideNote');
+  if(!btn) return;
+  btn.style.display = '';
+  const trk = currentTrack();
+  let msg = '', avail = false;
+  if(reducedMotion) msg = 'The ride is off — reduced motion is on.';
+  else if(trk && stageMode !== 'youtube') msg = 'The ride needs the YouTube stage — Spotify embeds don\u2019t share playback position.';
+  else if(!trk) msg = 'Press play — the ride starts with a track.';
+  else if(trk.bpm > 0) avail = true;
+  else if(trk.bpmEstimate > 0){ avail = true; msg = 'Estimated tempo — not beat-mapped. Close, not exact.'; }
+  else msg = 'No beat map yet for this track.';
+  btn.disabled = !avail && !ride.on;
+  if(note){ note.textContent = msg; note.style.display = msg ? '' : 'none'; }
+  /* keep the ride honest across track changes + platform flips */
+  if(ride.on){
+    if(rideModeFor(trk) === 'none') rideSet(false);
+    else if((trk ? trackKeyOf(trk) : null) !== ride.trackKey) rideBind();
+  }
+}
+function rideFrame(ts){
+  if(!ride.on) return;
+  ride.raf = requestAnimationFrame(rideFrame);
+  if(ride.mode === 'estimated') rideClockRefresh();
+  const phase = ridePhaseNow();
+  if(phase !== null){
+    /* seek / stall / tab-return: the phase jumped — resync the road
+       cleanly instead of judging phantom misses */
+    if(ride.lastPhase !== null && Math.abs(phase - ride.lastPhase) > 1.5){
+      ride.pulses = []; ride.nextAt = 0;
+    }
+    const step = state.dose === 2 ? 0.5 : 1;   /* Full Send doubles the road: offbeats too */
+    if(!ride.nextAt || ride.nextAt <= phase) ride.nextAt = Math.floor(phase / step) * step + step;
+    while(ride.nextAt <= phase + RIDE_LEAD){
+      ride.pulses.push({ at: ride.nextAt, lane: rideLaneFor(ride.nextAt, ride.trackKey), hit: null });
+      ride.nextAt += step;
+    }
+    ride.pulses.forEach(p=>{
+      if(p.hit === null && phase >= p.at){
+        if(ride.lane === p.lane){ p.hit = 1; ride.streak++; ride.score += 10 + Math.min(30, ride.streak); }
+        else { p.hit = 0; ride.streak = 0; }
+      }
+    });
+    ride.pulses = ride.pulses.filter(p => phase - p.at < 0.7);
+    ride.lastPhase = phase;
+  }
+  rideDraw(phase !== null ? phase : ride.lastPhase);
+  const s = $('#rideScore'); if(s) s.textContent = 'SCORE ' + ride.score;
+  const k = $('#rideStreak'); if(k) k.textContent = 'STREAK ' + ride.streak;
+}
+function rideResize(){
+  const cv = $('#rideCv'); if(!cv) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round((window.innerWidth || 1280) * dpr);
+  cv.height = Math.round((window.innerHeight || 800) * dpr);
+}
+function rideDraw(phase){
+  const cv = $('#rideCv'); if(!cv) return;
+  const g = cv.getContext('2d'); if(!g) return;
+  const W = cv.width, H = cv.height; if(!W || !H) return;
+  const trk = currentTrack();
+  const acc = (typeof palShift !== 'undefined' && palShift) ? palShift : palCur;
+  const col = rideTierColor(trk);
+  const cx = W / 2, horizon = H * 0.30;
+  const topW = W * 0.06, botW = W * 0.92;
+  const halfW = y => { const f = (y - horizon) / ((H - horizon) || 1); return (topW + (botW - topW) * f) / 2; };
+  const laneX = (lane, y) => cx + (lane - 1) * halfW(y) * 0.62;
+  /* backdrop: a dusk laid over the room's own living visuals */
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, rgba(palCur[0], .84)); bg.addColorStop(1, rgba(palCur[0], .55));
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  /* peak swell: the horizon breathes on the shared beat envelope */
+  const swell = (trk && trk.phase === 'peak') ? (0.5 + 0.5 * pulseBeat) : 0.25;
+  const rg = g.createRadialGradient(cx, horizon, 0, cx, horizon, H * 0.78);
+  rg.addColorStop(0, rgba(col, .06 + .20 * swell)); rg.addColorStop(1, rgba(col, 0));
+  g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  /* road surface */
+  g.fillStyle = rgba(palCur[1], .30);
+  g.beginPath();
+  g.moveTo(cx - topW / 2, horizon); g.lineTo(cx + topW / 2, horizon);
+  g.lineTo(cx + botW / 2, H); g.lineTo(cx - botW / 2, H);
+  g.closePath(); g.fill();
+  /* beat bars rolling toward the rider — one per beat of road */
+  if(phase !== null && phase !== undefined){
+    const nextBeat = Math.ceil(phase);
+    for(let i = 0; i <= RIDE_LEAD; i++){
+      const d = (nextBeat + i) - phase;                    /* beats away */
+      const q = 1 - d / (RIDE_LEAD + 1.5);
+      if(q <= 0) continue;
+      const f = Math.pow(q, 2.1), y = horizon + (H - horizon) * f, w = (topW + (botW - topW) * f);
+      g.fillStyle = rgba(col, .05 + .15 * q);
+      g.fillRect(cx - w / 2, y - Math.max(1, 3 * q), w, Math.max(1, 3 * q));
+    }
+  }
+  /* lane dividers + edges, converging on the vanishing point */
+  g.strokeStyle = rgba(acc[3], .32); g.lineWidth = Math.max(1, H * 0.002);
+  [-1, -0.31, 0.31, 1].forEach(o=>{
+    g.beginPath();
+    g.moveTo(cx + o * topW / 2, horizon);
+    g.lineTo(cx + o * botW / 2, H);
+    g.stroke();
+  });
+  /* the pulses themselves: tier-colored forms swelling as they land */
+  if(phase !== null && phase !== undefined){
+    ride.pulses.forEach(p=>{
+      const d = p.at - phase;                              /* beats until arrival */
+      const q = 1 - d / RIDE_LEAD;
+      if(q < -0.2 || q > 1.3) return;
+      const f = Math.pow(Math.max(0, Math.min(1, q)), 2.1);
+      const y = horizon + (H - horizon) * f, x = laneX(p.lane, y);
+      const peakBoost = (trk && trk.phase === 'peak') ? (1 + 0.3 * pulseBeat) : 1;
+      const r = (H * 0.012 + H * 0.075 * f) * peakBoost;
+      const hitAge = p.hit !== null ? phase - p.at : -1;
+      let a = .25 + .65 * f, colr = col;
+      if(p.hit === 1) a = Math.max(0, .85 - hitAge * 2.4);          /* caught: bright, decays fast */
+      if(p.hit === 0){ a = Math.max(0, .38 - hitAge * 1.5); colr = acc[1]; }  /* missed: dull fizzle */
+      const pg = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
+      pg.addColorStop(0, rgba(colr, a)); pg.addColorStop(1, rgba(colr, 0));
+      g.fillStyle = pg; g.beginPath(); g.arc(x, y, r * 2.6, 0, 6.29); g.fill();
+      g.fillStyle = rgba(colr, Math.min(1, a + .2));
+      g.beginPath(); g.arc(x, y, r * (p.hit === 1 ? 1 + hitAge * 2.5 : 1), 0, 6.29); g.fill();
+    });
+  }
+  /* the rider: a lean-in chevron riding the near line */
+  ride.laneX += (ride.lane - ride.laneX) * 0.18;
+  const ry = H * 0.90, rx = laneX(ride.laneX, ry);
+  const lean = (ride.lane - ride.laneX) * H * 0.03;
+  const rs = H * 0.030 * (1 + 0.25 * pulseBeat);
+  const tg = g.createRadialGradient(rx, ry, 0, rx, ry, rs * 4);
+  tg.addColorStop(0, rgba(col, .35)); tg.addColorStop(1, rgba(col, 0));
+  g.fillStyle = tg; g.beginPath(); g.arc(rx, ry, rs * 4, 0, 6.29); g.fill();
+  g.fillStyle = rgba(col, .92);
+  g.beginPath();
+  g.moveTo(rx + lean, ry - rs * 1.5);
+  g.lineTo(rx + rs + lean, ry);
+  g.lineTo(rx, ry + rs * 0.7);
+  g.lineTo(rx - rs + lean, ry);
+  g.closePath(); g.fill();
+  g.globalCompositeOperation = 'source-over';
+}
+if(RIDE_ON){
+  const rb = $('#rideBtn');
+  if(rb) rb.addEventListener('click', ()=> rideSet(!ride.on));
+  const pl = $('#ridePadL'), pr = $('#ridePadR');
+  if(pl) pl.addEventListener('pointerdown', e=>{ if(e && e.preventDefault) e.preventDefault(); rideSteer(-1); });
+  if(pr) pr.addEventListener('pointerdown', e=>{ if(e && e.preventDefault) e.preventDefault(); rideSteer(1); });
+  document.addEventListener('keydown', e=>{
+    if(!ride.on) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A'){ rideSteer(-1); if(e.preventDefault) e.preventDefault(); }
+    else if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D'){ rideSteer(1); if(e.preventDefault) e.preventDefault(); }
+  });
+  window.addEventListener('resize', rideResize);
+  rideResize();
+  setInterval(()=>{ rideClockRefresh(); rideSyncUI(); }, 500);
+  rideSyncUI();
 }
 </script>
 <script>
