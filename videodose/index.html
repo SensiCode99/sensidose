@@ -75,10 +75,13 @@
 </div>
 
 <script src="../library.js"></script>
+<script src="../random-entry.js"></script>
 <script src="../vh1.js"></script>
 <script>
 /* ================= VideoDose — the videos-only channel =================
-   A lean-back channel over the library's video-flagged tracks
+   A lean-back channel over the library's video-flagged tracks.
+   The play order is shuffled fresh on every visit and never opens
+   on the previous visit's first video (see random-entry.js).
    (the flag and its criteria live in vh1.js). One video at a time,
    big on the page, minimal chrome; when a video ends the channel
    moves on by itself, and after the last one it loops back to the
@@ -98,9 +101,10 @@
   var V = window.SENSIDOSE_VH1;
   if(!V) return;
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var queue = V.buildQueue(
+  var queue = V.buildShuffledQueue(
     (typeof LIBRARY !== 'undefined' && Array.isArray(LIBRARY)) ? LIBRARY : [],
-    (typeof BLOCKLIST !== 'undefined' && Array.isArray(BLOCKLIST)) ? BLOCKLIST : []);
+    (typeof BLOCKLIST !== 'undefined' && Array.isArray(BLOCKLIST)) ? BLOCKLIST : [],
+    'videodose');
   window.__vh1Queue = queue;
 
   var playBtn = document.getElementById('playBtn');

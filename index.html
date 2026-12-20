@@ -101,15 +101,15 @@
     <div class="opFrame"><div id="opPlayer"></div></div>
     <div class="opMeta">
       <div>
-        <p class="opTitle">In Motion</p>
-        <p class="opArtist">Trent Reznor &amp; Atticus Ross</p>
+        <p class="opTitle" id="opTitle">In Motion</p>
+        <p class="opArtist" id="opArtist">Trent Reznor &amp; Atticus Ross</p>
       </div>
       <div class="opBtns">
         <button class="cbtn" id="opSoundBtn" type="button">🔊 Sound on</button>
         <button class="cbtn" id="opStopBtn" type="button">⏸ Pause</button>
       </div>
     </div>
-    <p class="opNote"><span id="opNoteText">It starts on mute — browsers won't allow sound until you touch the page. The first tap or click anywhere turns it up.</span> <a href="https://www.youtube.com/watch?v=x5faT66jmG4" target="_blank" rel="noopener">Watch on YouTube</a></p>
+    <p class="opNote"><span id="opNoteText">It starts on mute — browsers won't allow sound until you touch the page. The first tap or click anywhere turns it up.</span> <a id="opWatch" href="https://www.youtube.com/watch?v=x5faT66jmG4" target="_blank" rel="noopener">Watch on YouTube</a></p>
   </section>
 
   <section id="resumeCard">
@@ -300,6 +300,8 @@ renderMemory();
   requestAnimationFrame(frame);
 })();
 </script>
+<script src="heavy-rotation.js"></script>
+<script src="random-entry.js"></script>
 <script>
 /* ================= OPENING TRACK =================
    One featured track opens the site. Browsers block autoplay with
@@ -313,6 +315,21 @@ renderMemory();
 window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 'Trent Reznor & Atticus Ross' };
 (function(){
   var OP = window.SENSIDOSE_OPENER;
+  /* random entry: the opener rotates through the Heavy Rotation
+     shelf — a different opening track on every visit, never the
+     same one twice in a row. The fixed config above stays as the
+     fallback for when the shelf or the helper is unavailable. */
+  if(window.SENSIDOSE_RANDOM && Array.isArray(window.SENSIDOSE_HEAVY_ROTATION) && window.SENSIDOSE_HEAVY_ROTATION.length){
+    var picked = window.SENSIDOSE_RANDOM.pick(window.SENSIDOSE_HEAVY_ROTATION, 'opener', function(t){ return t.youtubeId; });
+    if(picked && picked.youtubeId){
+      OP = { videoId: picked.youtubeId, title: picked.title || '', artist: picked.artist || '' };
+      window.SENSIDOSE_OPENER = OP;
+      var tEl = document.getElementById('opTitle'), aEl = document.getElementById('opArtist'), wEl = document.getElementById('opWatch');
+      if(tEl) tEl.textContent = OP.title;
+      if(aEl) aEl.textContent = OP.artist;
+      if(wEl) wEl.href = 'https://www.youtube.com/watch?v=' + OP.videoId;
+    }
+  }
   var section = document.getElementById('opener');
   if(!OP || !OP.videoId || !section) return;
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
