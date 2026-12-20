@@ -185,6 +185,9 @@ const pageHtml = fs.readFileSync(PAGEFILE, 'utf8');
 console.log('static page');
 ok(!/mini-player(\.js|\.css|-rotation)/.test(pageHtml), 'channel page carries no mini-player module (the page is the player)');
 ok(/aspect-ratio:16\/9/.test(pageHtml), 'the stage presents the video large, 16:9');
+ok(/class="transport"/.test(pageHtml), 'the transport controls sit in a page-laid-out centered cluster');
+ok(/data-icon="play"/.test(pageHtml) && /data-icon="pause"/.test(pageHtml) && /data-icon="prev"/.test(pageHtml) && /data-icon="next"/.test(pageHtml), 'the channel uses the house inline SVG icon set (play, pause, previous, next)');
+ok(!/[⏮⏭▶⏸]/.test(pageHtml), 'no text-glyph transport icons remain — layout never depends on embed-rendered controls');
 ok(/<script src="\.\.\/library\.js"><\/script>/.test(pageHtml) && /<script src="\.\.\/vh1\.js"><\/script>/.test(pageHtml), 'page loads the library and the shared vh1 logic');
 
 function loadWorld() {
