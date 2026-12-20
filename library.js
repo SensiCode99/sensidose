@@ -4,19 +4,19 @@
    This one file is the whole music library for SensiDose.
    The web pages read ONLY this file.
 
-   GENERATED FILE — regenerated from the Master Catalog
-   (~/workspace/sensidose/master-catalog.json: Rich's Discord curation
-   + YouTube archive + Spotify library, deduped — 1,941 unique tracks).
-   Track lines below are machine-emitted, one per line. The BLOCKLIST
-   and BORROW sections are hand-maintained right here and SURVIVE
-   regeneration — edit those freely. To add songs for good, they go
-   through the catalog; to kill a song instantly, BLOCKLIST it.
+   GENERATED FILE — regenerated from the master catalog, a deduped
+   merge of the project's Discord rooms, YouTube archive and Spotify
+   library. Track lines below are machine-emitted, one per line. The
+   BLOCKLIST and BORROW sections are hand-maintained right here and
+   SURVIVE regeneration — edit those freely. To add songs for good,
+   they go through the catalog; to kill a song instantly, BLOCKLIST it.
 
-   IDS: a track carries a youtubeId only when that ID is verified
-   (Rich's own posts, his likes, or the oEmbed resolution pass), and a
-   spotifyId when it came from his Spotify library. A track with only
-   one ID simply doesn't offer the other platform's button — never a
-   dead button. More YouTube IDs land with each resolution wave.
+   IDS: a track carries a youtubeId only when that ID has been
+   verified (via channel posts, likes, or the oEmbed resolution pass),
+   and a spotifyId when it came from the Spotify library. A track with
+   only one ID simply doesn't offer the other platform's button —
+   never a dead button. More YouTube IDs land with each resolution
+   wave.
 
    HOW TO REMOVE A SONG  (two ways — either works)
    -----------------------------------------------
