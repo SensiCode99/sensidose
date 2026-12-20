@@ -85,5 +85,35 @@ console.log('wiring');
   ok(roomPages.every(([, s]) => /WITHOUT replacement/.test(s)), 'every room sequencer draws without replacement — no repeats until the pool is exhausted');
 }
 
+/* ================= opener visual ================= */
+console.log('opener visual');
+{
+  const OV = require(path.join(ROOT, 'opener-visual.js'));
+  ok(!!OV && Array.isArray(OV.MODES) && OV.MODES.includes('dots'), 'the visual module exposes its modes, dot-matrix among them');
+  ok(Array.isArray(OV.SHAPE_NAMES) && OV.SHAPE_NAMES.length >= 4, 'the dot-matrix mode morphs between several shapes');
+  function fakeCtx() {
+    const grad = { addColorStop() {} };
+    return { calls: 0, fillStyle: '', strokeStyle: '', lineWidth: 1, globalAlpha: 1,
+      beginPath() { this.calls++; }, moveTo() {}, lineTo() {}, stroke() { this.calls++; },
+      fill() { this.calls++; }, arc() { this.calls++; }, fillRect() { this.calls++; },
+      createLinearGradient() { return grad; }, createRadialGradient() { return grad; } };
+  }
+  OV.MODES.forEach(m => {
+    const c = fakeCtx();
+    OV.frame(c, 640, 360, 3.25, m, -1);
+    ok(c.calls > 10, 'a ' + m + ' frame draws (' + c.calls + ' calls)');
+  });
+  const c2 = fakeCtx();
+  OV.frame(c2, 640, 360, 3.25, 'waves', 0.5);
+  ok(c2.calls > 10, 'a frame mid-firework still draws');
+
+  const lobby = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(/id="opCanvas"/.test(lobby), 'the opening tile is a canvas now');
+  ok(/class="opHidden"/.test(lobby) && /<div class="opHidden"[^>]*><div id="opPlayer"><\/div><\/div>/.test(lobby), 'the embed plays offscreen — the tile never shows the upload\'s still frame');
+  ok(/<script src="opener-visual\.js"><\/script>/.test(lobby), 'the lobby loads the opener visual module');
+  ok(/id="opCap"/.test(lobby) && /the picture follows the beat map/.test(lobby) && /the picture follows an estimated tempo/.test(lobby), 'the tile caption states honestly whether the drive is a beat map or an estimate');
+  ok(!/i\.ytimg\.com/.test(lobby), 'the lobby references no video thumbnail image');
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

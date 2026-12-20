@@ -32,7 +32,9 @@
   #opener{margin:26px auto 0; max-width:720px; border:1px solid var(--line); border-radius:16px; padding:16px; background:rgba(19,26,40,.92);}
   #opener .opKick{margin:0 0 10px; font-size:.72rem; letter-spacing:.28em; color:var(--mut); text-align:center;}
   .opFrame{position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000;}
-  .opFrame iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .opFrame canvas{position:absolute; inset:0; width:100%; height:100%; display:block;}
+  .opHidden{position:absolute; left:-10000px; top:0; width:200px; height:113px; overflow:hidden;}
+  .opCap{margin:8px 0 0; color:var(--mut); font-size:.8rem; text-align:center;}
   .opMeta{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px;}
   .opTitle{margin:0; font-weight:700; font-size:1.05rem;}
   .opArtist{margin:2px 0 0; color:var(--mut); font-size:.9rem;}
@@ -98,7 +100,7 @@
 
   <section id="opener" aria-label="Opening track">
     <p class="opKick">THE OPENING TRACK</p>
-    <div class="opFrame"><div id="opPlayer"></div></div>
+    <div class="opFrame"><canvas id="opCanvas" aria-hidden="true"></canvas><div class="opHidden" aria-hidden="true"><div id="opPlayer"></div></div></div>
     <div class="opMeta">
       <div>
         <p class="opTitle" id="opTitle">In Motion</p>
@@ -109,6 +111,7 @@
         <button class="cbtn" id="opStopBtn" type="button">⏸ Pause</button>
       </div>
     </div>
+    <p class="opCap" id="opCap"></p>
     <p class="opNote"><span id="opNoteText">It starts on mute — browsers won't allow sound until you touch the page. The first tap or click anywhere turns it up.</span> <a id="opWatch" href="https://www.youtube.com/watch?v=x5faT66jmG4" target="_blank" rel="noopener">Watch on YouTube</a></p>
   </section>
 
@@ -300,11 +303,16 @@ renderMemory();
   requestAnimationFrame(frame);
 })();
 </script>
+<script src="mini-player-rotation.js"></script>
 <script src="heavy-rotation.js"></script>
 <script src="random-entry.js"></script>
 <script>
 /* ================= OPENING TRACK =================
-   One featured track opens the site. Browsers block autoplay with
+   One track from the Heavy Rotation shelf opens the site (picked
+   per visit by the random-entry helper above). The tile's picture
+   is a living canvas visual driven by the track's tempo — never
+   the upload's still frame — drawn by opener-visual.js; the embed
+   itself plays offscreen for sound. Browsers block autoplay with
    sound, so the opener starts MUTED on arrival and the first touch
    anywhere on the page (or the Sound on button) turns the sound up.
    A pause control is always visible; pausing by hand also disarms
@@ -332,8 +340,25 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
   }
   var section = document.getElementById('opener');
   if(!OP || !OP.videoId || !section) return;
+  /* the tile's picture is driven by this track's tempo: a verified
+     beat map when the rotation data carries one, an estimated
+     tempo otherwise — the caption on the tile says which. */
+  var tempo = { drive:'estimated', bpm:100, beatOffset:0 };
+  var rot = Array.isArray(window.SENSIDOSE_MINI_ROTATION) ? window.SENSIDOSE_MINI_ROTATION : [];
+  for(var ri=0; ri<rot.length; ri++){
+    if(rot[ri] && rot[ri].videoId === OP.videoId){
+      if(rot[ri].bpm > 0) tempo = { drive:'beat', bpm:rot[ri].bpm, beatOffset:rot[ri].beatOffset || 0 };
+      else if(rot[ri].bpmEstimate > 0) tempo = { drive:'estimated', bpm:rot[ri].bpmEstimate, beatOffset:0 };
+      break;
+    }
+  }
+  var capEl = document.getElementById('opCap');
+  if(capEl) capEl.textContent = tempo.drive === 'beat'
+    ? 'the picture follows the beat map · ' + tempo.bpm + ' bpm'
+    : 'the picture follows an estimated tempo · ' + tempo.bpm + ' bpm';
   var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var player = null, ready = false, soundOn = false, userStopped = false, playing = false;
+  window.__openerState = { playing:false, tempo:tempo, getPos:function(){ try{ return player ? (player.getCurrentTime() || 0) : 0; }catch(e){ return 0; } } };
   var soundBtn = document.getElementById('opSoundBtn');
   var stopBtn = document.getElementById('opStopBtn');
   var noteText = document.getElementById('opNoteText');
@@ -382,7 +407,7 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
     player = new YT.Player('opPlayer', {
       videoId: OP.videoId,
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, rel: 0, controls: 1, modestbranding: 1 },
+      playerVars: { playsinline: 1, rel: 0, controls: 0, modestbranding: 1 },
       events: {
         onReady: function(){
           ready = true;
@@ -393,6 +418,7 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
         onStateChange: function(e){
           if(e.data === 1) playing = true;
           if(e.data === 2 || e.data === 0) playing = false;
+          window.__openerState.playing = playing;
           syncStopBtn();
         }
       }
@@ -405,7 +431,7 @@ window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 
   else if(document.head) document.head.appendChild(tag);
 })();
 </script>
-<script src="mini-player-rotation.js"></script>
+<script src="opener-visual.js"></script>
 <script src="mini-player.js"></script>
 </body>
 </html>
