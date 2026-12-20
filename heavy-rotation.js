@@ -28,7 +28,7 @@ window.SENSIDOSE_HEAVY_ROTATION = [
   { youtubeId: "nHAtfUVqQ5g", title: "Verbosa", artist: "Overmono", rooms: ["matrix", "space"], signal: "pulse-beat-map" },
   { youtubeId: "oDJB3H_EAOU", title: "The Memoirs of Gregory Otterman", artist: "Culprate", rooms: ["matrix", "space", "rolling-balls"], signal: "pulse-beat-map" },
   { youtubeId: "G69MZQwYTm8", title: "Stillness of Dawn (Original Mix)", artist: "E-Mantra", rooms: ["matrix", "space"], signal: "pulse-beat-map" },
-  { youtubeId: "HgTaeQUffMQ", title: "Intriguing Possibilities", artist: "Trent Reznor & Atticus Ross", rooms: ["matrix"], signal: "score-add" },
+  { youtubeId: "2vvs4__2XRI", title: "Intriguing Possibilities", artist: "Trent Reznor & Atticus Ross", rooms: ["matrix"], signal: "score-add" },
   { youtubeId: "x5faT66jmG4", title: "In Motion", artist: "Trent Reznor & Atticus Ross", rooms: [], signal: "score-add" },
   { youtubeId: "3S8X4hEs2l4", title: "Innerbloom (CYRIL Remix)", artist: "RÜFÜS DU SOL", rooms: ["dance", "downbeat", "second-wind"], signal: "cross-filed" },
   { youtubeId: "7P8Kh54vhIU", title: "Deep in a Dream", artist: "Brendon Moeller", rooms: ["dance", "energetic", "rolling-balls", "hypnagogia", "second-wind"], signal: "cross-filed" },
