@@ -13,6 +13,17 @@
    and once the slider has been touched, the first-touch swell
    rises to the chosen level instead of the default.
 
+   The bars button opens a small visual panel above the bar —
+   flowing lines and soft ribbons on a canvas, in the house
+   palette. The embed's audio is cross-origin and cannot be
+   analyzed, so the visual is synthetic by design: for a track
+   with a Pulse beat map it is driven by that beat clock (song
+   position against the map's bpm and beatOffset); for an
+   unmapped track it flows at the estimated tempo carried in
+   the rotation data. It freezes when playback pauses or the
+   page hides, and reduced-motion devices get a single still
+   frame instead of the loop.
+
    The ✕ closes the bar for real: playback stops, the bar unmounts,
    and a panda moves into the corner for the rest of the session.
    Clicking the panda asks whether the music should come back;
@@ -37,7 +48,10 @@
       var t = list[i] || {};
       var id = t.videoId || t.youtubeId || '';
       if (/^[A-Za-z0-9_-]{11}$/.test(id) && t.title) {
-        out.push({ videoId: id, title: String(t.title), artist: String(t.artist || '') });
+        out.push({ videoId: id, title: String(t.title), artist: String(t.artist || ''),
+          bpm: Number(t.bpm) || 0,
+          beatOffset: Number(t.beatOffset) || 0,
+          bpmEstimate: Number(t.bpmEstimate) || 0 });
       }
     }
     return out;
@@ -124,6 +138,7 @@
     if (!t) return;
     if (titleEl) titleEl.textContent = t.title;
     if (artistEl) artistEl.textContent = t.artist;
+    syncVizCap();
   }
   function claimAudio() {
     window.__sensidoseAudioOwner = 'mini';
@@ -151,6 +166,138 @@
       } catch (e) {}
     }
     syncVolIcon();
+  }
+
+  /* ---------------- the visual panel ----------------
+     A synthetic generative visual — flowing line-fields and soft
+     ribbons in the house palette, drawn on a canvas. It is NOT an
+     audio analysis: the embed is cross-origin, so nothing here
+     reads the waveform. The animation phase is a pure function of
+     the song position reported by the player and the current
+     track's tempo data — a verified Pulse beat map when the track
+     carries one (drive 'beat'), the rotation's estimated tempo
+     otherwise (drive 'estimated'). Because the phase comes from
+     the playback position, a paused or hidden page freezes the
+     visual exactly where the music stopped. */
+  var vizBtn = null, vizPanel = null, vizCanvas = null, vizCtx = null, vizCap = null;
+  var vizOpen = false, vizRun = 0;
+  var vizState = { drive: '', bpm: 0, beat: 0, pulse: 0, frames: 0 };
+  var rafFn = window.requestAnimationFrame
+    ? function (cb) { return window.requestAnimationFrame(cb); }
+    : function (cb) { return setTimeout(function () { cb(Date.now()); }, 50); };
+
+  function driveFor(t) {
+    if (t && t.bpm > 0) return { drive: 'beat', bpm: t.bpm, offset: t.beatOffset || 0 };
+    if (t && t.bpmEstimate > 0) return { drive: 'estimated', bpm: t.bpmEstimate, offset: 0 };
+    return { drive: 'estimated', bpm: 100, offset: 0 };
+  }
+  function drawVizFrame() {
+    if (!vizCtx || !vizCanvas) return;
+    var ctx = vizCtx, W = vizCanvas.width, H = vizCanvas.height;
+    var d = driveFor(TRACKS[current]);
+    var pos = 0;
+    if (ready && player) { try { pos = player.getCurrentTime() || 0; } catch (e) {} }
+    var beats = (pos - d.offset) * d.bpm / 60;
+    if (beats < 0) beats = 0;
+    var frac = beats - Math.floor(beats);
+    var pulse = (1 - frac) * (1 - frac);
+    vizState.drive = d.drive; vizState.bpm = d.bpm;
+    vizState.beat = beats; vizState.pulse = pulse; vizState.frames++;
+    if (vizPanel) vizPanel._viz = vizState;
+
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0d1526'); g.addColorStop(1, '#070b16');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    var rg = ctx.createRadialGradient(W / 2, H / 2, 8, W / 2, H / 2, W * (0.42 + 0.10 * pulse));
+    rg.addColorStop(0, 'rgba(126,226,168,' + (0.10 + 0.13 * pulse).toFixed(3) + ')');
+    rg.addColorStop(1, 'rgba(126,226,168,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+
+    var colors = ['#7ee2a8', '#7cc4ff', '#ffb3c2', '#9fb0c7', '#e9eefb'];
+    ctx.lineWidth = 2;
+    for (var i = 0; i < 5; i++) {
+      var midY = H * (0.22 + 0.14 * i);
+      var amp = (6 + 2 * i) * (0.65 + 0.55 * pulse);
+      var speed = 0.9 + 0.22 * i;
+      ctx.beginPath();
+      for (var x = 0; x <= W; x += 7) {
+        var ph = (x / W) * Math.PI * (2.2 + 0.3 * i) + beats * speed + i * 1.7;
+        var y = midY + Math.sin(ph) * amp + Math.sin(ph * 0.37 + beats * 0.5) * amp * 0.35;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = colors[i];
+      ctx.globalAlpha = 0.28 + 0.10 * i + 0.25 * pulse * (i === 1 ? 1 : 0.3);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#e9eefb';
+    for (var p = 0; p < 26; p++) {
+      var seed = Math.sin(p * 127.1) * 43758.5453;
+      var fx = seed - Math.floor(seed);
+      var drift = (beats * (0.008 + 0.01 * (p % 5)) + fx) % 1;
+      var px = drift * W;
+      var py = H * (0.5 + 0.42 * Math.sin(p * 2.39 + beats * (0.6 + (p % 3) * 0.23)));
+      ctx.globalAlpha = 0.10 + 0.20 * pulse * ((p % 4) / 3);
+      ctx.beginPath(); ctx.arc(px, py, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function vizLoop(run) {
+    if (run !== vizRun || !vizOpen) return;
+    if (!document.hidden) drawVizFrame();
+    rafFn(function () { vizLoop(run); });
+  }
+  function startViz() {
+    vizRun++;
+    if (RM) { drawVizFrame(); return; } /* a single still frame */
+    var run = vizRun;
+    rafFn(function () { vizLoop(run); });
+  }
+  function stopViz() { vizRun++; }
+  function syncVizCap() {
+    if (!vizCap) return;
+    var d = driveFor(TRACKS[current]);
+    vizCap.textContent = d.drive === 'beat'
+      ? 'visuals follow the beat map · ' + d.bpm + ' bpm'
+      : 'visuals follow an estimated tempo · ' + d.bpm + ' bpm';
+  }
+  function buildVizPanel() {
+    vizPanel = document.createElement('div');
+    vizPanel.className = 'sdm-viz';
+    vizPanel.style.display = 'none';
+    vizCanvas = document.createElement('canvas');
+    vizCanvas.width = 280;
+    vizCanvas.height = 280;
+    vizCanvas.className = 'sdm-viz-canvas';
+    vizPanel.appendChild(vizCanvas);
+    vizCap = document.createElement('div');
+    vizCap.className = 'sdm-viz-cap';
+    vizPanel.appendChild(vizCap);
+    vizPanel._viz = vizState;
+    try { vizCtx = vizCanvas.getContext('2d'); } catch (e) { vizCtx = null; }
+    root.insertBefore(vizPanel, bar);
+  }
+  function openViz() {
+    if (!vizPanel) buildVizPanel();
+    vizOpen = true;
+    vizPanel.style.display = 'block';
+    if (vizBtn) vizBtn.setAttribute('aria-label', 'Hide the visual');
+    syncVizCap();
+    startViz();
+  }
+  function closeViz() {
+    vizOpen = false;
+    stopViz();
+    if (vizPanel) vizPanel.style.display = 'none';
+    if (vizBtn) vizBtn.setAttribute('aria-label', 'Show the visual');
+  }
+  function vizSVG() {
+    return '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">'
+      + '<rect x="4" y="10" width="3" height="7" rx="1" fill="#7cc4ff"/>'
+      + '<rect x="10.5" y="5" width="3" height="12" rx="1" fill="#7ee2a8"/>'
+      + '<rect x="17" y="8" width="3" height="9" rx="1" fill="#ffb3c2"/></svg>';
   }
   /* One audible player per page: pages that also run a primary
      player (the SensiDose lobby's opening track) claim the shared
@@ -294,6 +441,14 @@
     volSlider.addEventListener('input', function () { setVolume(Number(volSlider.value), true); });
     bar.appendChild(volSlider);
 
+    vizBtn = document.createElement('button');
+    vizBtn.type = 'button';
+    vizBtn.className = 'sdm-btn sdm-viz-btn';
+    vizBtn.innerHTML = vizSVG();
+    vizBtn.setAttribute('aria-label', 'Show the visual');
+    vizBtn.addEventListener('click', function () { if (vizOpen) closeViz(); else openViz(); });
+    bar.appendChild(vizBtn);
+
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'sdm-btn sdm-close';
@@ -379,7 +534,9 @@
     player = null; ready = false; playerRequested = false;
     playing = false; soundOn = false; userStopped = false; wantSound = false;
     if (bar) { bar.remove(); bar = null; }
-    volBtn = null; volSlider = null;
+    volBtn = null; volSlider = null; vizBtn = null;
+    vizOpen = false; stopViz();
+    if (vizPanel) { vizPanel.remove(); vizPanel = null; vizCanvas = null; vizCtx = null; vizCap = null; }
     storeSet('off');
     if (!pandaWrap) buildPanda();
     pandaSad();
