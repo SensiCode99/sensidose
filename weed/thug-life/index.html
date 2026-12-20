@@ -1297,11 +1297,31 @@ if(reducedMotion){
    (seek, stall, tab return) resyncs the road instead of judging a
    screenful of phantom misses. Score + streak live in memory only —
    a toy for this session, never stored.
+
+   TERRAIN (V2.0) — the song's arc becomes the road. Each mapped
+   track gets an authored elevation profile derived from its Trip
+   Sequencer arc tier + energy and its beat density: a section list
+   (calm / come-up / peak / comedown) is integrated into control
+   points and smoothed with a Catmull-Rom spline. The slope law:
+   peak sections PLUNGE (negative slope), calm sections CLIMB
+   (positive slope), so the crest before the drop is a real place
+   on the road. The ribbon, beat bars, pulses and rider all ride
+   the same sampled surface; the camera pitches with the slope
+   under the rider, and descents widen the road a touch and stretch
+   the speed streaks — sensation, never timing: pulses still land
+   exactly on their beats. The road renders the coming terrain
+   compressed (about RIDE_LOOKAHEAD beats of shape across the
+   visible lead) so a crest reads before it arrives. Estimated
+   mode gets a gentle generic rolling profile instead — the same
+   honesty rule as its clock: a fallback, labelled as one. Terrain
+   is a pure function of (track, phase): pause, stall and hidden
+   tabs freeze it with everything else, and the same song rebuilds
+   the identical profile every time.
    ===================================================================== */
 const RIDE_LEAD = 4;   /* beats a pulse spends travelling to the rider */
 const ride = {
   on:false, lane:1, laneX:1, pulses:[], score:0, streak:0,
-  trackKey:null, mode:'none', bpm:0, nextAt:0, lastPhase:null,
+  trackKey:null, mode:'none', bpm:0, nextAt:0, lastPhase:null, terrain:null,
   est:{ bpm:0, pos:0, at:0 }, raf:0
 };
 function rideTierColor(trk){
@@ -1319,6 +1339,121 @@ function rideModeFor(trk){
 function rideHash(s){ let h = 2166136261; for(let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
 /* deterministic per (track, beat): same song, same ride, every time */
 function rideLaneFor(at, key){ return rideHash((key || '') + '@' + at.toFixed(2)) % 3; }
+/* ---------- TERRAIN (V2.0): authored elevation from the arc ----------
+   A profile is { kind:'mapped'|'estimated', totalBeats, pts, sections }
+   — pts are control points { x, e } in song-fraction space, sections
+   the { from, to, tier, energy } list they were integrated from (kept
+   for the draw and the tests). Elevation is sampled with a Catmull-Rom
+   spline (Hermite form, per-x tangents) through the points; slope is
+   the sampler's derivative by central difference. Everything here is
+   a pure function of the track — no clocks, no randomness — so the
+   same song rebuilds the identical road every time. */
+const RIDE_LOOKAHEAD = 48;   /* beats of terrain shape compressed onto the visible road */
+function rideTerrainSlopes(tier, energy){
+  /* the slope law, in elevation units per song-fraction: the peak
+     plunges, everything calm climbs; the sequencer's energy (1..3)
+     deepens whichever it touches */
+  const e = Math.max(0, Math.min(1, (energy - 1) / 2));   /* 1..3 -> 0..1 */
+  if(tier === 'peak') return -(11 + 13 * e);
+  if(tier === 'up') return 5 + 5 * e;
+  if(tier === 'down') return 2.5 + 2 * e;
+  return 3.5 + 2 * e;   /* calm */
+}
+function rideTerrainSections(trk){
+  /* the intra-song section list, shaped by the track's own arc tier:
+     a peak-tier track is mostly plunge, an up-tier track mostly
+     climb with a modest crest, a down-tier track crests early and
+     exhales along a long gentle climb */
+  const e = trk.energy || 2;
+  if(trk.phase === 'peak') return [
+    { from:0.00, to:0.12, tier:'calm', energy:1 },
+    { from:0.12, to:0.34, tier:'up',   energy:e },
+    { from:0.34, to:0.66, tier:'peak', energy:e },
+    { from:0.66, to:1.00, tier:'down', energy:1 }
+  ];
+  if(trk.phase === 'down') return [
+    { from:0.00, to:0.08, tier:'calm', energy:1 },
+    { from:0.08, to:0.24, tier:'peak', energy:Math.max(1, e - 1) },
+    { from:0.24, to:1.00, tier:'down', energy:e }
+  ];
+  return [   /* 'up' — and the default shape */
+    { from:0.00, to:0.15, tier:'calm', energy:1 },
+    { from:0.15, to:0.55, tier:'up',   energy:e },
+    { from:0.55, to:0.72, tier:'peak', energy:Math.max(1, e - 1) },
+    { from:0.72, to:1.00, tier:'down', energy:1 }
+  ];
+}
+function rideTerrainFromSections(sections, peakScale){
+  /* integrate section slopes into boundary elevations, recenter, and
+     cap the range — a uniform positive scale keeps every slope sign.
+     peakScale is the beat-density factor on mapped tracks (denser =
+     deeper plunge) and a small constant on the estimated fallback. */
+  const pts = [{ x:0, e:0 }];
+  let acc = 0;
+  sections.forEach(s=>{
+    let m = rideTerrainSlopes(s.tier, s.energy);
+    if(s.tier === 'peak') m *= peakScale;
+    acc += m * (s.to - s.from);
+    pts.push({ x:s.to, e:acc });
+  });
+  const mean = pts.reduce((a,p)=> a + p.e, 0) / pts.length;
+  pts.forEach(p=>{ p.e -= mean; });
+  let mn = Infinity, mx = -Infinity;
+  pts.forEach(p=>{ if(p.e < mn) mn = p.e; if(p.e > mx) mx = p.e; });
+  if(mx - mn > 18){ const k = 18 / (mx - mn); pts.forEach(p=>{ p.e *= k; }); }
+  return pts;
+}
+function rideTerrainBuild(trk){
+  if(!trk || ride.mode === 'none') return null;
+  let dur = 0;
+  try{ if(typeof ytPlayer !== 'undefined' && ytPlayer && ytPlayer.getDuration) dur = ytPlayer.getDuration() || 0; }catch(e){}
+  if(!(dur > 0)) dur = 300;   /* metadata not ready yet: a standard span — still deterministic per (track, bpm) */
+  const totalBeats = Math.max(32, dur * ride.bpm / 60);
+  if(ride.mode === 'estimated'){
+    /* gentle generic rolling: the same section machinery at low
+       drama — soft swells, a shallow dip, no authored plunge */
+    const sections = [
+      { from:0.00, to:0.16, tier:'calm', energy:1 },
+      { from:0.16, to:0.36, tier:'up',   energy:1 },
+      { from:0.36, to:0.50, tier:'peak', energy:1 },
+      { from:0.50, to:0.72, tier:'down', energy:1 },
+      { from:0.72, to:1.00, tier:'calm', energy:1 }
+    ];
+    return { kind:'estimated', totalBeats:totalBeats, pts:rideTerrainFromSections(sections, 0.18), sections:sections };
+  }
+  const density = Math.max(0.85, Math.min(1.3, ride.bpm / 120));   /* beat density deepens the plunge */
+  const sections = rideTerrainSections(trk);
+  return { kind:'mapped', totalBeats:totalBeats, pts:rideTerrainFromSections(sections, density), sections:sections };
+}
+function rideTerrainElev(prof, frac){
+  if(!prof || !prof.pts || prof.pts.length < 2) return 0;
+  const pts = prof.pts;
+  const x = Math.max(pts[0].x, Math.min(pts[pts.length - 1].x, frac));
+  let i = 0;
+  while(i < pts.length - 2 && x > pts[i + 1].x) i++;
+  const p1 = pts[i], p2 = pts[i + 1];
+  const dx = (p2.x - p1.x) || 1;
+  const tan = k => {
+    const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+    return (b.e - a.e) / ((b.x - a.x) || 1);
+  };
+  const m1 = tan(i), m2 = tan(i + 1);
+  const t = (x - p1.x) / dx, t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p1.e + (t3 - 2 * t2 + t) * dx * m1
+       + (-2 * t3 + 3 * t2) * p2.e + (t3 - t2) * dx * m2;
+}
+function rideTerrainSlope(prof, frac){
+  if(!prof) return 0;
+  const h = 0.0015;
+  return (rideTerrainElev(prof, frac + h) - rideTerrainElev(prof, frac - h)) / (2 * h);
+}
+/* the draw-facing sample: elevation + slope (per beat) at a position
+   in beats on the one beat clock — the terrain's only time source */
+function rideTerrainAt(prof, phaseBeats){
+  if(!prof || phaseBeats === null || phaseBeats === undefined) return { elev:0, slope:0, frac:0 };
+  const frac = Math.max(0, Math.min(1, phaseBeats / prof.totalBeats));
+  return { elev:rideTerrainElev(prof, frac), slope:rideTerrainSlope(prof, frac) / prof.totalBeats, frac:frac };
+}
 /* the estimate anchor: pulseAnchorRefresh's pattern, estimate-only */
 function rideClockRefresh(){
   if(ride.mode !== 'estimated') return;
@@ -1344,6 +1479,7 @@ function rideBind(){
   ride.mode = rideModeFor(trk);
   ride.bpm = ride.mode==='mapped' ? (trk.bpm || 0) : (ride.mode==='estimated' ? (trk.bpmEstimate || 0) : 0);
   ride.pulses = []; ride.nextAt = 0; ride.lastPhase = null;
+  ride.terrain = rideTerrainBuild(trk);
   rideClockRefresh();
   const m = $('#rideMode');
   if(m) m.textContent = ride.mode==='estimated' ? 'ESTIMATED TEMPO — NOT BEAT-MAPPED' : (ride.mode==='mapped' ? 'BEAT-MAPPED · TRUE SYNC' : '');
@@ -1360,7 +1496,7 @@ function rideSet(on){
     if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
     ride.raf = requestAnimationFrame(rideFrame);
   } else {
-    ride.on = false; ride.pulses = []; ride.lastPhase = null;
+    ride.on = false; ride.pulses = []; ride.lastPhase = null; ride.terrain = null;
     if(el){ el.classList.remove('on'); el.setAttribute('aria-hidden', 'true'); }
     if(btn){ btn.textContent = '🏍️ Ride this track'; btn.setAttribute('aria-pressed', 'false'); }
     if(typeof cancelAnimationFrame === 'function') cancelAnimationFrame(ride.raf);
@@ -1432,10 +1568,34 @@ function rideDraw(phase){
   const trk = currentTrack();
   const acc = (typeof palShift !== 'undefined' && palShift) ? palShift : palCur;
   const col = rideTierColor(trk);
-  const cx = W / 2, horizon = H * 0.30;
-  const topW = W * 0.06, botW = W * 0.92;
-  const halfW = y => { const f = (y - horizon) / ((H - horizon) || 1); return (topW + (botW - topW) * f) / 2; };
-  const laneX = (lane, y) => cx + (lane - 1) * halfW(y) * 0.62;
+  const cx = W / 2;
+  /* TERRAIN (V2.0): the surface under the road, sampled from the one
+     beat clock. Elevation + slope are pure functions of phase, so a
+     paused, stalled or hidden player freezes the terrain with
+     everything else. The camera pitches with the slope under the
+     rider: a climb drops the horizon (looking up the hill), a plunge
+     raises it (the drop opens up). Descents also widen the road a
+     touch — sensation, never timing. */
+  const prof = (phase !== null && phase !== undefined) ? ride.terrain : null;
+  const tNow = rideTerrainAt(prof, phase);
+  const slopeFrac = prof ? tNow.slope * prof.totalBeats : 0;   /* slope per song-fraction */
+  const pitch = Math.max(-1, Math.min(1, slopeFrac / 14));
+  const horizon = H * 0.30 + pitch * H * 0.055;
+  const descent = Math.max(0, Math.min(1, -slopeFrac / 16));
+  const topW = W * 0.06, botW = W * 0.92 * (1 + 0.06 * descent);
+  const fullW = f => topW + (botW - topW) * f;
+  const halfW = f => fullW(f) / 2;
+  const laneX = (lane, f) => cx + (lane - 1) * halfW(f) * 0.62;
+  /* screen height of the road surface d beats ahead: V1's perspective
+     easing, lifted by the terrain difference between here and there.
+     The terrain is sampled RIDE_LOOKAHEAD-compressed beats ahead and
+     projected down with distance, so the coming shape — a crest, then
+     the drop beyond it — reads on the road before it arrives */
+  const surfY = (d, f) => {
+    if(!prof) return horizon + (H - horizon) * f;
+    const ahead = rideTerrainAt(prof, phase + d * (RIDE_LOOKAHEAD / RIDE_LEAD));
+    return horizon + (H - horizon) * f - (ahead.elev - tNow.elev) * (H * 0.05) / (1 + d * 0.45);
+  };
   /* backdrop: a dusk laid over the room's own living visuals */
   const bg = g.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, rgba(palCur[0], .84)); bg.addColorStop(1, rgba(palCur[0], .55));
@@ -1446,30 +1606,48 @@ function rideDraw(phase){
   rg.addColorStop(0, rgba(col, .06 + .20 * swell)); rg.addColorStop(1, rgba(col, 0));
   g.fillStyle = rg; g.fillRect(0, 0, W, H);
   g.globalCompositeOperation = 'lighter';
-  /* road surface */
+  /* road surface: a ribbon over the terrain, sampled every half
+     beat so the far edge can crest and drop with the song's shape */
+  const surf = [];
+  for(let d = 0; d <= RIDE_LEAD + 0.001; d += 0.5){
+    const f = Math.pow(1 - d / RIDE_LEAD, 2.1);
+    surf.push({ d:d, f:f, y:surfY(d, f) });
+  }
   g.fillStyle = rgba(palCur[1], .30);
   g.beginPath();
-  g.moveTo(cx - topW / 2, horizon); g.lineTo(cx + topW / 2, horizon);
-  g.lineTo(cx + botW / 2, H); g.lineTo(cx - botW / 2, H);
+  for(let i = surf.length - 1; i >= 0; i--){
+    const x = cx - halfW(surf[i].f);
+    if(i === surf.length - 1) g.moveTo(x, surf[i].y); else g.lineTo(x, surf[i].y);
+  }
+  surf.forEach(p=>{ g.lineTo(cx + halfW(p.f), p.y); });
   g.closePath(); g.fill();
-  /* beat bars rolling toward the rider — one per beat of road */
+  /* beat bars rolling toward the rider — one per beat of road,
+     each sitting on the terrain surface at its own distance */
   if(phase !== null && phase !== undefined){
     const nextBeat = Math.ceil(phase);
     for(let i = 0; i <= RIDE_LEAD; i++){
       const d = (nextBeat + i) - phase;                    /* beats away */
       const q = 1 - d / (RIDE_LEAD + 1.5);
       if(q <= 0) continue;
-      const f = Math.pow(q, 2.1), y = horizon + (H - horizon) * f, w = (topW + (botW - topW) * f);
+      const f = Math.pow(q, 2.1), y = surfY(d, f), w = fullW(f);
       g.fillStyle = rgba(col, .05 + .15 * q);
       g.fillRect(cx - w / 2, y - Math.max(1, 3 * q), w, Math.max(1, 3 * q));
+      /* speed streaks: on a descent the road edges stretch —
+         sensation only; the bars still land exactly on their beats */
+      if(descent > 0.03){
+        g.fillStyle = rgba(col, .10 * descent * q);
+        const sl = (4 + 26 * descent) * q;
+        g.fillRect(cx - halfW(f) * 0.97, y, Math.max(1, 2 * q), sl);
+        g.fillRect(cx + halfW(f) * 0.97, y, Math.max(1, 2 * q), sl);
+      }
     }
   }
-  /* lane dividers + edges, converging on the vanishing point */
+  /* lane dividers + edges: polylines over the same sampled surface,
+     converging on the vanishing point */
   g.strokeStyle = rgba(acc[3], .32); g.lineWidth = Math.max(1, H * 0.002);
   [-1, -0.31, 0.31, 1].forEach(o=>{
     g.beginPath();
-    g.moveTo(cx + o * topW / 2, horizon);
-    g.lineTo(cx + o * botW / 2, H);
+    surf.forEach((p, i)=>{ const x = cx + o * halfW(p.f); if(i) g.lineTo(x, p.y); else g.moveTo(x, p.y); });
     g.stroke();
   });
   /* the pulses themselves: tier-colored forms swelling as they land */
@@ -1479,7 +1657,7 @@ function rideDraw(phase){
       const q = 1 - d / RIDE_LEAD;
       if(q < -0.2 || q > 1.3) return;
       const f = Math.pow(Math.max(0, Math.min(1, q)), 2.1);
-      const y = horizon + (H - horizon) * f, x = laneX(p.lane, y);
+      const y = surfY(d, f), x = laneX(p.lane, f);
       const peakBoost = (trk && trk.phase === 'peak') ? (1 + 0.3 * pulseBeat) : 1;
       const r = (H * 0.012 + H * 0.075 * f) * peakBoost;
       const hitAge = p.hit !== null ? phase - p.at : -1;
@@ -1493,9 +1671,11 @@ function rideDraw(phase){
       g.beginPath(); g.arc(x, y, r * (p.hit === 1 ? 1 + hitAge * 2.5 : 1), 0, 6.29); g.fill();
     });
   }
-  /* the rider: a lean-in chevron riding the near line */
+  /* the rider: a lean-in chevron riding the near line, glued to
+     the terrain where the road meets the bottom of the screen */
   ride.laneX += (ride.lane - ride.laneX) * 0.18;
-  const ry = H * 0.90, rx = laneX(ride.laneX, ry);
+  const rf = Math.pow(1 - 0.3 / RIDE_LEAD, 2.1);
+  const ry = surfY(0.3, rf), rx = laneX(ride.laneX, rf);
   const lean = (ride.lane - ride.laneX) * H * 0.03;
   const rs = H * 0.030 * (1 + 0.25 * pulseBeat);
   const tg = g.createRadialGradient(rx, ry, 0, rx, ry, rs * 4);
