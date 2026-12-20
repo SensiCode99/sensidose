@@ -29,6 +29,16 @@
   .hero h1{margin:0; max-width:100%; font-size:clamp(1.9rem,10.5vw,5rem); letter-spacing:.1em; font-weight:800; background:linear-gradient(92deg,#7ee787,#7c5cff 55%,#ffd94d); -webkit-background-clip:text; background-clip:text; color:transparent;}
   .hero .tag{margin:6px 0 0; font-size:clamp(1.05rem,3.4vw,1.5rem); color:var(--txt);}
   .hero .credit{margin:10px auto 0; max-width:560px; color:var(--mut); line-height:1.5;}
+  #opener{margin:26px auto 0; max-width:720px; border:1px solid var(--line); border-radius:16px; padding:16px; background:rgba(19,26,40,.92);}
+  #opener .opKick{margin:0 0 10px; font-size:.72rem; letter-spacing:.28em; color:var(--mut); text-align:center;}
+  .opFrame{position:relative; width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000;}
+  .opFrame iframe{position:absolute; inset:0; width:100%; height:100%; border:0;}
+  .opMeta{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:12px;}
+  .opTitle{margin:0; font-weight:700; font-size:1.05rem;}
+  .opArtist{margin:2px 0 0; color:var(--mut); font-size:.9rem;}
+  .opBtns{display:flex; gap:8px; flex-wrap:wrap;}
+  #opener .opNote{margin:10px 0 0; color:var(--mut); font-size:.85rem; line-height:1.45;}
+  #opener .opNote a{color:var(--mut);}
   h2.pick{margin:38px 0 12px; font-size:.95rem; letter-spacing:.28em; color:var(--mut); text-align:center;}
   .moods{display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px;}
   a.mood{display:block; text-decoration:none; color:var(--txt); background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px 14px; text-align:center; font-size:1.15rem; font-weight:700; transition:transform .15s, border-color .15s;}
@@ -84,6 +94,22 @@
     <p class="tag">pick your mood.</p>
     <p class="credit">Sixteen living music worlds — built from a deep collection that never stops growing. Every room is its own place now: pick one, set your dose, sink in. The Trip Sequencer shuffles a fresh journey every visit.</p>
   </header>
+
+  <section id="opener" aria-label="Opening track">
+    <p class="opKick">THE OPENING TRACK</p>
+    <div class="opFrame"><div id="opPlayer"></div></div>
+    <div class="opMeta">
+      <div>
+        <p class="opTitle">In Motion</p>
+        <p class="opArtist">Trent Reznor &amp; Atticus Ross</p>
+      </div>
+      <div class="opBtns">
+        <button class="cbtn" id="opSoundBtn" type="button">🔊 Sound on</button>
+        <button class="cbtn" id="opStopBtn" type="button">⏸ Pause</button>
+      </div>
+    </div>
+    <p class="opNote"><span id="opNoteText">It starts on mute — browsers won't allow sound until you touch the page. The first tap or click anywhere turns it up.</span> <a href="https://www.youtube.com/watch?v=x5faT66jmG4" target="_blank" rel="noopener">Watch on YouTube</a></p>
+  </section>
 
   <section id="resumeCard">
     <p id="resumeText"></p>
@@ -270,6 +296,83 @@ renderMemory();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ================= OPENING TRACK =================
+   One featured track opens the site. Browsers block autoplay with
+   sound, so the opener starts MUTED on arrival and the first touch
+   anywhere on the page (or the Sound on button) turns the sound up.
+   A pause control is always visible; pausing by hand also disarms
+   the first-touch swell so the page never talks over a choice.
+   Reduced-motion devices get no autoplay at all — press play.
+   Homepage config only: the track joins the room catalog through
+   the normal wave filing, never from here. */
+window.SENSIDOSE_OPENER = { videoId: 'x5faT66jmG4', title: 'In Motion', artist: 'Trent Reznor & Atticus Ross' };
+(function(){
+  var OP = window.SENSIDOSE_OPENER;
+  var section = document.getElementById('opener');
+  if(!OP || !OP.videoId || !section) return;
+  var RM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var player = null, ready = false, soundOn = false, userStopped = false, playing = false;
+  var soundBtn = document.getElementById('opSoundBtn');
+  var stopBtn = document.getElementById('opStopBtn');
+  var noteText = document.getElementById('opNoteText');
+  if(RM && noteText) noteText.textContent = 'Press play when you are ready — on this device nothing here plays on its own.';
+  function syncStopBtn(){ if(stopBtn) stopBtn.textContent = playing ? '⏸ Pause' : '▶ Play'; }
+  function syncSoundBtn(){ if(soundBtn){ soundBtn.textContent = soundOn ? '🔊 Sound is on' : '🔊 Sound on'; soundBtn.disabled = !!soundOn; } }
+  function soundUp(){
+    if(!ready || !player || soundOn) return;
+    try{ player.unMute(); player.setVolume(80); }catch(e){ return; }
+    soundOn = true; syncSoundBtn();
+  }
+  function firstTouch(){
+    if(userStopped || soundOn || !ready || !player) return;
+    var st = -1;
+    try{ st = player.getPlayerState(); }catch(e){}
+    if(st !== 1) return; /* swell in only if it is actually playing */
+    soundUp();
+  }
+  ['pointerdown','keydown','touchstart'].forEach(function(ev){
+    window.addEventListener(ev, firstTouch, { passive:true });
+  });
+  if(soundBtn) soundBtn.addEventListener('click', function(){
+    if(!ready || !player) return;
+    if(userStopped){ userStopped = false; try{ player.playVideo(); }catch(e){} }
+    soundUp();
+  });
+  if(stopBtn) stopBtn.addEventListener('click', function(){
+    if(!ready || !player) return;
+    if(playing){ userStopped = true; try{ player.pauseVideo(); }catch(e){} }
+    else { userStopped = false; try{ player.playVideo(); }catch(e){} }
+  });
+  var prevReady = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = function(){
+    if(typeof prevReady === 'function') prevReady();
+    player = new YT.Player('opPlayer', {
+      videoId: OP.videoId,
+      width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, controls: 1, modestbranding: 1 },
+      events: {
+        onReady: function(){
+          ready = true;
+          try{ player.mute(); }catch(e){}
+          if(!RM){ try{ player.playVideo(); }catch(e){} }
+          syncStopBtn(); syncSoundBtn();
+        },
+        onStateChange: function(e){
+          if(e.data === 1) playing = true;
+          if(e.data === 2 || e.data === 0) playing = false;
+          syncStopBtn();
+        }
+      }
+    });
+  };
+  var tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  var first = document.getElementsByTagName('script')[0];
+  if(first && first.parentNode) first.parentNode.insertBefore(tag, first);
+  else if(document.head) document.head.appendChild(tag);
 })();
 </script>
 </body>
