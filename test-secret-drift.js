@@ -159,8 +159,9 @@ ok(/href="\.\.\/\.\.\/"/.test(html), 'a quiet way back to the lobby exists');
 
 console.log('lobby routing');
 const gemLinks = lobby.match(/class="gemLink"/g) || [];
-ok(gemLinks.length === 5, 'lobby footer now carries five gem links (found ' + gemLinks.length + ')');
+ok(gemLinks.length === 6, 'lobby footer now carries six gem links (found ' + gemLinks.length + ')');
 ok(/<a class="gemLink" href="secret\/drift\/" title="✦" aria-label="a hidden room">✦<\/a>/.test(lobby), 'the fifth gem leads to secret/drift/ with no label');
+ok(/<a class="gemLink" href="secret\/grove\/" title="✦" aria-label="a hidden room">✦<\/a>/.test(lobby), 'the sixth gem leads to secret/grove/ with no label');
 
 /* ---------- behaviour ---------- */
 const w = buildWorld();
