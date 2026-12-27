@@ -1,0 +1,110 @@
+/* SensiDose jam layer — the play-along panel.
+   All classes are sdj- prefixed; the module brings its own palette
+   so it sits comfortably on any page without inheriting page
+   styles. Fixed bottom-left (the mini player owns bottom-right),
+   compact, and closed by default: until the listener turns the
+   jam on, all a page carries is the small pill in the corner. */
+
+.sdj-root { position: fixed; left: 14px; bottom: 14px; z-index: 99980;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+.sdj-toggle { flex: none; border: 1px solid #26334d; border-radius: 999px;
+  background: rgba(11, 17, 30, .94); color: #e9eefb;
+  font-size: 13px; font-weight: 700; line-height: 1;
+  padding: 9px 14px; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(6px); }
+.sdj-toggle:hover { background: #1f2d4d; }
+.sdj-toggle.on { background: #6d28d9; border-color: #8b5cf6; }
+.sdj-toggle:focus-visible { outline: 2px solid #7ee2a8; outline-offset: 2px; }
+
+/* ---- the panel ---- */
+.sdj-panel { width: min(560px, calc(100vw - 28px)); box-sizing: border-box;
+  max-height: min(78vh, 720px); overflow-y: auto;
+  background: rgba(11, 17, 30, .96); color: #e9eefb;
+  border: 1px solid #26334d; border-radius: 18px;
+  padding: 12px 14px 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45); backdrop-filter: blur(6px); }
+.sdj-head { display: flex; align-items: center; justify-content: space-between; }
+.sdj-title { font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+.sdj-x { flex: none; width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid #26334d; background: #16213a; color: #9fb0c7;
+  font-size: 11px; line-height: 1; cursor: pointer; padding: 0; }
+.sdj-x:hover { background: #1f2d4d; }
+.sdj-lock { margin-top: 4px; font-size: 12.5px; color: #9fb0c7; line-height: 1.4; }
+.sdj-lat { font-size: 11px; color: #7ee2a8; margin-top: 2px; }
+.sdj-hint { font-size: 12.5px; color: #9fb0c7; line-height: 1.45; margin: 10px 0 6px; }
+
+/* ---- controls ---- */
+.sdj-ctl { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.sdj-seg { display: flex; gap: 6px; }
+.sdj-seg-btn { border: 1px solid #26334d; background: #16213a; color: #e9eefb;
+  border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sdj-seg-btn:hover { background: #1f2d4d; }
+.sdj-seg-btn.on { background: #6d28d9; border-color: #8b5cf6; }
+.sdj-field { display: flex; flex-direction: column; gap: 4px;
+  font-size: 11px; color: #9fb0c7; letter-spacing: .05em; text-transform: uppercase; }
+.sdj-field.sdj-grow { flex: 1; min-width: 110px; }
+.sdj-select { font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0;
+  color: #e9eefb; background: #16213a; border: 1px solid #26334d;
+  border-radius: 10px; padding: 7px 9px; min-height: 36px; }
+.sdj-vol { width: 100%; accent-color: #a78bfa; height: 28px; cursor: pointer; }
+
+/* ---- typing keyboard map ---- */
+.sdj-kbmap { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0; }
+.sdj-k { min-width: 40px; height: 40px; padding: 0 5px;
+  display: flex; align-items: center; justify-content: center;
+  background: #16213a; border: 1px solid #26334d; border-bottom-width: 3px; border-radius: 8px;
+  font-weight: 700; font-size: 15px; color: #e9eefb; }
+.sdj-k small { color: #2dd4bf; font-weight: 600; margin-left: 4px; font-size: 12px; }
+.sdj-k.hit { background: #7c3aed; color: #fff; }
+
+/* ---- piano ---- */
+.sdj-piano { position: relative; height: 168px; display: flex;
+  user-select: none; -webkit-user-select: none; touch-action: none; margin-top: 8px; }
+.sdj-wkey { flex: 1 1 0; position: relative; z-index: 1; cursor: pointer;
+  background: linear-gradient(#ffffff, #d7dce8);
+  border: 1px solid #0b0e1a; border-radius: 0 0 6px 6px; }
+.sdj-bkey { position: absolute; top: 0; height: 58%; z-index: 2; cursor: pointer;
+  background: linear-gradient(#2a2f45, #0d1020);
+  border: 1px solid #000; border-radius: 0 0 4px 4px; }
+.sdj-nm { position: absolute; bottom: 6px; left: 0; right: 0; text-align: center;
+  color: #141830; font-weight: 700; font-size: 12px; pointer-events: none; }
+.sdj-bkey .sdj-nm { bottom: 20px; color: #c9cdf0; font-size: 10px; }
+.sdj-bdg { position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  background: rgba(20, 24, 48, .85); color: #fff; border-radius: 5px;
+  padding: 1px 6px; font-size: 12px; font-weight: 700; pointer-events: none; }
+.sdj-bkey .sdj-bdg { background: rgba(255, 255, 255, .16); }
+.sdj-dot { position: absolute; left: 50%; transform: translateX(-50%);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #2dd4bf; box-shadow: 0 0 8px rgba(45, 212, 191, .8); pointer-events: none; }
+.sdj-wkey .sdj-dot { bottom: 30px; }
+.sdj-bkey .sdj-dot { bottom: 8px; }
+.sdj-wkey.active { background: linear-gradient(#c4b5fd, #8b5cf6); }
+.sdj-bkey.active { background: linear-gradient(#8b5cf6, #6d28d9); }
+
+/* ---- mouse stage ---- */
+.sdj-mouse-btn { border: 1px solid #26334d; background: #16213a; color: #e9eefb;
+  border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sdj-mouse-btn:hover { background: #1f2d4d; }
+.sdj-stage { height: 132px; border: 2px dashed #26334d; border-radius: 12px; margin-top: 8px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  padding: 12px; color: #9fb0c7; font-size: 13px; line-height: 1.45;
+  user-select: none; -webkit-user-select: none; touch-action: none;
+  background: rgba(255, 255, 255, .02); }
+.sdj-stage.on { border-style: solid; border-color: #2dd4bf; color: #e9eefb; }
+.sdj-stage-big { display: block; font-size: 17px; font-weight: 700; color: #e9eefb; margin-bottom: 4px; }
+.sdj-tuners { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px; margin-top: 10px; }
+.sdj-tuner { background: rgba(255, 255, 255, .03); border: 1px solid #26334d;
+  border-radius: 10px; padding: 8px 10px; }
+.sdj-tuner label { display: block; font-size: 12px; color: #9fb0c7; margin-bottom: 2px; }
+.sdj-tuner input[type="range"] { width: 100%; accent-color: #a78bfa; height: 26px; cursor: pointer; }
+.sdj-tune-val { color: #2dd4bf; font-weight: 700; font-size: 12px; }
+
+@media (max-width: 640px) {
+  .sdj-root { left: 10px; bottom: 10px; }
+  .sdj-piano { height: 138px; }
+  .sdj-k { min-width: 34px; height: 36px; font-size: 13px; }
+  .sdj-stage { height: 112px; }
+}
