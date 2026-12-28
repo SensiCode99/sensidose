@@ -38,6 +38,12 @@
      secret/second-wind      B  natural minor
      stash                   A  minor pentatonic
      (no room — the lobby)   A  minor pentatonic
+     (no room — VideoDose)   A  minor pentatonic
+
+   VideoDose is a channel, not a room: its tracks come from every
+   room, so it carries no room pin and opens on the same default
+   as the lobby until the listener re-locks from the panel. The
+   old vh1 path is a redirect stub, not a page, and stays unwired.
 
    Latency is the primary spec, as in the prototype this was
    ported from: the AudioContext is created with
