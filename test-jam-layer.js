@@ -8,8 +8,9 @@
    while the layer is off), the piano (off-scale keys snap), the
    mouse stage (bass / chord stab / percussion, per-trigger
    tuning), room defaults (PAGE-pinned rooms, hash rooms, moods,
-   the lobby default), and the page wiring (the player pages
-   carry the module; the video surfaces do not). */
+   the lobby default), and the page wiring (the player pages and
+   the VideoDose channel carry the module; the vh1 redirect stub
+   does not). */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -24,9 +25,11 @@ const PAGES_PRESENT = [
   'lsd/calm/index.html', 'lsd/trippy/index.html', 'lsd/rockstar/index.html',
   'secret/negative-harmony/index.html', 'secret/hypnagogia/index.html',
   'secret/stillpoint/index.html', 'secret/second-wind/index.html',
-  'stash/index.html'
+  'stash/index.html', 'videodose/index.html'
 ];
-const PAGES_ABSENT = ['videodose/index.html', 'vh1/index.html'];
+/* vh1/index.html is a redirect stub to videodose/, not a page —
+   it never renders, so it stays unwired on purpose. */
+const PAGES_ABSENT = ['vh1/index.html'];
 
 let passed = 0, failed = 0;
 function ok(cond, name) {
@@ -342,6 +345,13 @@ console.log('scenario: page wiring');
     const html = fs.readFileSync(path.join(ROOT, p), 'utf8');
     ok(!html.includes('jam-layer'), p + ' does not carry the jam layer');
   });
+  const vd = fs.readFileSync(path.join(ROOT, 'videodose/index.html'), 'utf8');
+  ok(vd.includes('href="../jam-layer.css"') && vd.includes('src="../jam-layer.js"'),
+     'videodose links the module one level up, like the stash');
+  ok(!vd.includes('window.PAGE'),
+     'videodose pins no room — the channel opens on the default lock');
+  const vh1 = fs.readFileSync(path.join(ROOT, 'vh1/index.html'), 'utf8');
+  ok(vh1.includes("url=../videodose/"), 'vh1 is the redirect stub to videodose/');
   const css = fs.readFileSync(path.join(ROOT, 'jam-layer.css'), 'utf8');
   ok(!/\.sdm-/.test(css) && /\.sdj-/.test(css), 'jam styles stay in the sdj- namespace');
 }
